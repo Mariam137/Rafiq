@@ -184,9 +184,7 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              '❌ Analysis failed. Using sample data for demo.\nError: ${e.toString()}',
-            ),
+            content: Text('❌ Analysis failed. Error: ${e.toString()}'),
             backgroundColor: Colors.red,
             duration: const Duration(seconds: 5),
           ),
@@ -306,20 +304,6 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                ElevatedButton.icon(
-                  onPressed: _showTestResults,
-                  icon: const Icon(Icons.science),
-                  label: const Text('Test with Mock Data'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.purple,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                ),
               ],
             ),
           ),
@@ -392,7 +376,7 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
                       Icon(Icons.pets, color: Colors.white, size: 32),
                       SizedBox(height: 8),
                       Text(
-                        'Position pet food label here',
+                        'Position cat food label here',
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 14,
@@ -411,6 +395,64 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
   }
 
   Widget _buildAnalysisResults(PetFoodRecognitionResult result) {
+    // Handle unknown results
+    if (result.animalType == 'unknown' || result.safetyScore == 0) {
+      return Container(
+        margin: const EdgeInsets.all(16),
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Colors.grey.shade100,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.grey.shade300),
+          ),
+          child: Column(
+            children: [
+              Icon(Icons.help_outline, size: 64, color: Colors.grey.shade600),
+              const SizedBox(height: 16),
+              Text(
+                'Unable to Analyze',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey.shade700,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                result.recommendation,
+                style: TextStyle(fontSize: 16, color: Colors.grey.shade600),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.blue.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.info_outline, color: Colors.blue.shade700),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Please ensure the image shows cat food packaging with visible ingredients list.',
+                        style: TextStyle(
+                          color: Colors.blue.shade700,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Container(
       margin: const EdgeInsets.all(16),
       child: SingleChildScrollView(
@@ -869,11 +911,11 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                '1. Position your pet food package',
+                '1. Position your cat food package',
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
               Text(
-                'Make sure the ingredients list and product name are clearly visible.',
+                'Make sure the cat food ingredients list and product name are clearly visible.',
               ),
               SizedBox(height: 12),
               Text(
@@ -889,7 +931,7 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
               Text(
-                'Our AI will analyze the image to identify the product and check ingredients for safety.',
+                'Our AI will analyze the image to identify cat food and check ingredients for safety.',
               ),
               SizedBox(height: 12),
               Text(
@@ -897,7 +939,7 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
               Text(
-                'Check the safety score, warnings, harmful ingredients, and allergens.',
+                'Check the safety score, warnings, harmful ingredients, and allergens for your cat.',
               ),
             ],
           ),
@@ -908,37 +950,6 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
             child: const Text('Got it'),
           ),
         ],
-      ),
-    );
-  }
-
-  /// Test method to show mock results immediately
-  void _showTestResults() {
-    print('🧪 Showing test results...');
-
-    setState(() {
-      _isAnalyzing = false;
-      _analysisResult = PetFoodRecognitionResult(
-        productName: 'Test Dog Food',
-        brandName: 'Test Brand',
-        animalType: 'dog',
-        ingredients: ['Chicken', 'Rice', 'Vegetables'],
-        nutritionalInfo: {'Protein': '25%', 'Fat': '15%'},
-        safetyScore: 85.0,
-        harmfulIngredients: [],
-        allergens: [],
-        benefits: ['High protein', 'Balanced nutrition'],
-        warnings: ['Monitor for allergies'],
-        recommendation: 'Good quality food',
-        confidence: 0.9,
-      );
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('🧪 Test results loaded!'),
-        backgroundColor: Colors.blue,
-        duration: Duration(seconds: 2),
       ),
     );
   }

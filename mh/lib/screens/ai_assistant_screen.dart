@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:mh/services/ai_assistant_service.dart';
+import 'package:mh/widgets/pet_health_consultation_dialog.dart';
+import 'package:mh/screens/chat_sessions_screen.dart';
+import 'package:mh/models/chat_models.dart';
 
 class AIAssistantScreen extends StatefulWidget {
   const AIAssistantScreen({super.key});
@@ -10,61 +14,214 @@ class AIAssistantScreen extends StatefulWidget {
 class _AIAssistantScreenState extends State<AIAssistantScreen> {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-  final List<ChatMessage> _messages = [
-    ChatMessage(
-      text:
-          "Hello! I'm your AI pet care assistant. How can I help you take care of your furry friend today?",
-      isUser: false,
-      timestamp: DateTime.now().subtract(const Duration(seconds: 10)),
-    ),
-  ];
-
-  void _sendMessage() {
-    if (_messageController.text.trim().isEmpty) return;
-
-    setState(() {
-      _messages.add(
-        ChatMessage(
-          text: _messageController.text.trim(),
-          isUser: true,
-          timestamp: DateTime.now(),
-        ),
-      );
-    });
-
-    // Simulate AI response
-    Future.delayed(const Duration(seconds: 1), () {
-      setState(() {
-        _messages.add(
-          ChatMessage(
-            text: _getAIResponse(_messageController.text),
-            isUser: false,
-            timestamp: DateTime.now(),
-          ),
-        );
-      });
-      _scrollToBottom();
-    });
-
-    _messageController.clear();
-    _scrollToBottom();
+  final AIAssistantService _aiService = AIAssistantService();
+  bool _isTyping = false;
+  ChatSession? _currentSession;
+  
+  @override
+  void initState() {
+    super.initState();
+    _initializeSession();
   }
 
-  String _getAIResponse(String userMessage) {
-    // Simple mock responses based on keywords
-    final message = userMessage.toLowerCase();
-
-    if (message.contains('food') || message.contains('nutrition')) {
-      return "For optimal nutrition, ensure your pet gets a balanced diet appropriate for their age, size, and activity level. High-quality protein should be the first ingredient. Avoid foods with excessive fillers or artificial preservatives.";
-    } else if (message.contains('exercise') || message.contains('walk')) {
-      return "Regular exercise is crucial for your pet's health! Dogs typically need 30 minutes to 2 hours of exercise daily, depending on their breed and age. Cats benefit from 10-15 minutes of active play several times a day.";
-    } else if (message.contains('sick') || message.contains('health')) {
-      return "If you notice any concerning symptoms, it's best to consult with a veterinarian. Common signs to watch for include changes in appetite, lethargy, vomiting, or unusual behavior. Regular checkups are important for preventive care.";
-    } else if (message.contains('training') || message.contains('behavior')) {
-      return "Positive reinforcement is the most effective training method. Reward good behavior immediately with treats, praise, or play. Be consistent with commands and patient with the learning process. Short, frequent training sessions work best.";
+  Future<void> _initializeSession() async {
+    await _aiService.initialize();
+    
+    // If no current session, create a new one
+    if (_aiService.currentSession == null) {
+      await _createNewSession();
     } else {
-      return "That's a great question! I'm here to help with pet care advice. Feel free to ask me about nutrition, exercise, health concerns, training, or any other pet-related topics. What specific aspect of pet care would you like to know more about?";
+      setState(() {
+        _currentSession = _aiService.currentSession;
+      });
     }
+  }
+
+  Future<void> _createNewSession() async {
+    try {
+      final session = await _aiService.createNewChatSession();
+      setState(() {
+        _currentSession = session;
+      });
+      
+      // Show success alert with additional options
+      if (mounted) {
+        _showNewChatCreatedAlert(session);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to create new session')),
+        );
+      }
+    }
+  }
+
+  void _showNewChatCreatedAlert(ChatSession session) {
+    // Show a brief celebration overlay
+    _showCelebrationOverlay();
+    
+    // Show snackbar with customization option
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(Icons.check_circle, color: Colors.white, size: 20),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'New chat "${session.title}" created successfully!',
+                style: const TextStyle(color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: Colors.green,
+        duration: const Duration(seconds: 4),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+        action: SnackBarAction(
+          label: 'CUSTOMIZE',
+          textColor: Colors.white,
+          onPressed: () {
+            _showCustomizeChatDialog(session);
+          },
+        ),
+      ),
+    );
+  }
+
+  void _showCelebrationOverlay() {
+    final overlay = Overlay.of(context);
+    late OverlayEntry overlayEntry;
+    
+    overlayEntry = OverlayEntry(
+      builder: (context) => Positioned.fill(
+        child: IgnorePointer(
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.green.withOpacity(0.1),
+            ),
+            child: Center(
+              child: TweenAnimationBuilder(
+                duration: const Duration(milliseconds: 800),
+                tween: Tween<double>(begin: 0.0, end: 1.0),
+                builder: (context, double value, child) {
+                  return Transform.scale(
+                    scale: value,
+                    child: Opacity(
+                      opacity: 1.0 - value,
+                      child: Container(
+                        width: 100,
+                        height: 100,
+                        decoration: BoxDecoration(
+                          color: Colors.green.withOpacity(0.8),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.check_circle,
+                          color: Colors.white,
+                          size: 50,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+                onEnd: () {
+                  overlayEntry.remove();
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    
+    overlay.insert(overlayEntry);
+  }
+
+  void _showCustomizeChatDialog(ChatSession session) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Row(
+          children: [
+            Icon(Icons.edit, color: Theme.of(context).primaryColor),
+            const SizedBox(width: 8),
+            const Text('Customize Chat'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Would you like to customize "${session.title}"?'),
+            const SizedBox(height: 16),
+            const Text(
+              'You can:',
+              style: TextStyle(fontWeight: FontWeight.w500),
+            ),
+            const SizedBox(height: 8),
+            const Text('• Rename the chat'),
+            const Text('• Add pet information'),
+            const Text('• Set up specific preferences'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Later'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const ChatSessionsScreen()),
+              );
+            },
+            child: const Text('Customize'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _sendMessage() async {
+    if (_messageController.text.trim().isEmpty || _currentSession == null) return;
+
+    final userMessage = _messageController.text.trim();
+    _messageController.clear();
+
+    setState(() {
+      _isTyping = true;
+    });
+
+    _scrollToBottom();
+
+    try {
+      await _aiService.sendMessage(userMessage);
+      
+      // Refresh current session
+      setState(() {
+        _currentSession = _aiService.currentSession;
+        _isTyping = false;
+      });
+    } catch (e) {
+      setState(() {
+        _isTyping = false;
+      });
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: ${e.toString()}')),
+        );
+      }
+    }
+
+    _scrollToBottom();
   }
 
   void _scrollToBottom() {
@@ -84,23 +241,67 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
     return Scaffold(
       backgroundColor: Colors.grey[50],
       appBar: AppBar(
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.smart_toy_rounded, color: Colors.blue),
-            SizedBox(width: 8),
-            Text(
-              'AI Pet Assistant',
-              style: TextStyle(fontWeight: FontWeight.bold),
+            const Icon(Icons.smart_toy_rounded, color: Colors.blue),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'AI Pet Assistant',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  ),
+                  if (_currentSession != null)
+                    Text(
+                      _currentSession!.title,
+                      style: const TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
+                ],
+              ),
             ),
           ],
         ),
         backgroundColor: Colors.transparent,
         actions: [
           IconButton(
+            icon: const Icon(Icons.chat_bubble_outline),
+            onPressed: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const ChatSessionsScreen()),
+              );
+              // Refresh current session after returning
+              setState(() {
+                _currentSession = _aiService.currentSession;
+              });
+            },
+            tooltip: 'Chat Sessions',
+          ),
+          IconButton(
+            icon: const Icon(Icons.medical_services),
+            onPressed: () {
+              showDialog(
+                context: context,
+                builder: (context) => const PetHealthConsultationDialog(),
+              );
+            },
+            tooltip: 'Health Consultation',
+          ),
+          IconButton(
+            icon: const Icon(Icons.add),
+            onPressed: () {
+              _createNewSession();
+            },
+            tooltip: 'New Chat',
+          ),
+          IconButton(
             icon: const Icon(Icons.info_outline),
             onPressed: () {
               _showInfoDialog();
             },
+            tooltip: 'Information',
           ),
         ],
       ),
@@ -125,14 +326,10 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
                 Expanded(
                   child: ListView(
                     scrollDirection: Axis.horizontal,
-                    children: [
-                      _buildSuggestionChip('What should I feed my puppy?'),
-                      _buildSuggestionChip(
-                        'How much exercise does my cat need?',
-                      ),
-                      _buildSuggestionChip('Signs of a healthy pet?'),
-                      _buildSuggestionChip('Training tips for dogs'),
-                    ],
+                    children: _aiService.getQuickSuggestions()
+                        .take(4)
+                        .map((suggestion) => _buildSuggestionChip(suggestion))
+                        .toList(),
                   ),
                 ),
               ],
@@ -142,14 +339,19 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
 
           // Chat messages
           Expanded(
-            child: ListView.builder(
-              controller: _scrollController,
-              padding: const EdgeInsets.all(16),
-              itemCount: _messages.length,
-              itemBuilder: (context, index) {
-                return _buildMessageBubble(_messages[index]);
-              },
-            ),
+            child: _currentSession == null 
+                ? const Center(child: CircularProgressIndicator())
+                : ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.all(16),
+                    itemCount: _currentSession!.messages.length + (_isTyping ? 1 : 0),
+                    itemBuilder: (context, index) {
+                      if (index == _currentSession!.messages.length && _isTyping) {
+                        return _buildTypingIndicator();
+                      }
+                      return _buildMessageBubble(_currentSession!.messages[index]);
+                    },
+                  ),
           ),
 
           // Message input
@@ -165,35 +367,128 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
                 ),
               ],
             ),
-            child: Row(
+            child: Column(
               children: [
-                Expanded(
-                  child: TextField(
-                    controller: _messageController,
-                    decoration: InputDecoration(
-                      hintText: 'Ask me anything about pet care...',
-                      border: OutlineInputBorder(
+                // Emergency button
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  child: ElevatedButton.icon(
+                    onPressed: () => _showEmergencyInfo(),
+                    icon: const Icon(Icons.emergency, color: Colors.white),
+                    label: const Text(
+                      'Pet Emergency Guide',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.red,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(25),
-                        borderSide: BorderSide.none,
-                      ),
-                      filled: true,
-                      fillColor: Colors.grey[100],
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 12,
                       ),
                     ),
-                    maxLines: null,
-                    textCapitalization: TextCapitalization.sentences,
-                    onSubmitted: (_) => _sendMessage(),
                   ),
                 ),
-                const SizedBox(width: 12),
-                FloatingActionButton(
-                  onPressed: _sendMessage,
-                  mini: true,
-                  backgroundColor: Theme.of(context).colorScheme.primary,
-                  child: const Icon(Icons.send, color: Colors.white),
+                // Input row
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _messageController,
+                        decoration: InputDecoration(
+                          hintText: 'Ask me anything about pet care...',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(25),
+                            borderSide: BorderSide.none,
+                          ),
+                          filled: true,
+                          fillColor: Colors.grey[100],
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 12,
+                          ),
+                        ),
+                        maxLines: null,
+                        textCapitalization: TextCapitalization.sentences,
+                        onSubmitted: (_) => _sendMessage(),
+                        enabled: !_isTyping,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    FloatingActionButton(
+                      onPressed: _isTyping ? null : _sendMessage,
+                      mini: true,
+                      backgroundColor: _isTyping 
+                          ? Colors.grey 
+                          : Theme.of(context).colorScheme.primary,
+                      child: _isTyping 
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                              ),
+                            )
+                          : const Icon(Icons.send, color: Colors.white),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTypingIndicator() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: 16,
+            backgroundColor: Colors.blue.withOpacity(0.1),
+            child: const Icon(Icons.smart_toy, size: 16, color: Colors.blue),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.05),
+                  blurRadius: 5,
+                  offset: const Offset(0, 1),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      Colors.blue.withOpacity(0.6),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Text(
+                  'AI is thinking...',
+                  style: TextStyle(
+                    color: Colors.grey,
+                    fontSize: 14,
+                    fontStyle: FontStyle.italic,
+                  ),
                 ),
               ],
             ),
@@ -309,14 +604,135 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
     }
   }
 
+  void _showEmergencyInfo() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.emergency, color: Colors.red),
+            SizedBox(width: 8),
+            Text('Pet Emergency Warning Signs'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'If your pet shows any of these signs, seek immediate veterinary attention:',
+              style: TextStyle(fontWeight: FontWeight.w500),
+            ),
+            const SizedBox(height: 12),
+            ..._aiService.getEmergencyWarningSigns().map(
+              (sign) => Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.warning, color: Colors.red, size: 16),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(sign, style: const TextStyle(fontSize: 14))),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.blue.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.blue.withOpacity(0.3)),
+              ),
+              child: const Text(
+                'Remember: When in doubt, contact your veterinarian or emergency animal hospital immediately. It\'s always better to err on the side of caution when it comes to your pet\'s health.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.blue,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Understood'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _messageController.text = 'What should I do in a pet emergency?';
+              _sendMessage();
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Ask AI for Emergency Help', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showInfoDialog() {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('AI Pet Assistant'),
-        content: const Text(
-          'This AI assistant provides general pet care information and tips. '
-          'For specific health concerns or emergencies, always consult with a qualified veterinarian.',
+        title: const Row(
+          children: [
+            Icon(Icons.smart_toy, color: Colors.blue),
+            SizedBox(width: 8),
+            Text('AI Pet Assistant'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'This AI assistant is powered by Google\'s Gemini 2.5 Flash and provides comprehensive pet care information including:',
+              style: TextStyle(fontWeight: FontWeight.w500),
+            ),
+            const SizedBox(height: 12),
+            ..._aiService.getQuickSuggestions().take(6).map(
+              (suggestion) => Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('• ', style: TextStyle(color: Colors.blue)),
+                    Expanded(child: Text(suggestion)),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.red.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.red.withOpacity(0.3)),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.warning, color: Colors.red, size: 20),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Important: This AI provides general information only. For emergencies or serious health concerns, always consult a qualified veterinarian immediately.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.red,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
         actions: [
           TextButton(
@@ -334,16 +750,4 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
     _scrollController.dispose();
     super.dispose();
   }
-}
-
-class ChatMessage {
-  final String text;
-  final bool isUser;
-  final DateTime timestamp;
-
-  ChatMessage({
-    required this.text,
-    required this.isUser,
-    required this.timestamp,
-  });
 }

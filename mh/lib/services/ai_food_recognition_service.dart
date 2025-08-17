@@ -23,21 +23,22 @@ class AIFoodRecognitionService {
       systemInstruction: Content.text('''
 You are an expert pet food safety analyst and veterinary nutritionist. Your role is to:
 
-1. Analyze pet food packages and extract accurate ingredient information
-2. Identify potentially harmful ingredients for dogs and cats
-3. Provide safety scores based on ingredient quality and nutritional value
-4. Give practical recommendations for pet owners
-5. Always prioritize pet health and safety in your assessments
+1. First determine if the image contains cat food packaging or ingredients
+2. If it's NOT cat food (or no food packaging visible), return "unknown" classification
+3. If it IS cat food, analyze the package and extract accurate ingredient information
+4. Identify potentially harmful ingredients specifically for cats
+5. Provide safety scores based on ingredient quality for cats
+6. Give practical recommendations for cat owners
 
-When analyzing pet food images:
-- Extract the complete ingredients list exactly as shown on the package
-- Identify the first 5 ingredients (most important by weight)
-- Flag any potentially harmful ingredients like xylitol, chocolate, onions, garlic, grapes
-- Consider protein quality, artificial preservatives, and filler ingredients
-- Provide clear, actionable advice for pet owners
-- if the ingredients aren't visible, use what you know about this brand and this type of food.
+When analyzing images:
+- ONLY proceed with full analysis if you can clearly identify CAT FOOD packaging
+- If the image shows dog food, human food, or no food at all, classify as "unknown"
+- For cat food: extract complete ingredients list exactly as shown on the package
+- Flag harmful ingredients for cats like onions, garlic, chocolate, xylitol, grapes
+- Consider protein quality and cat-specific nutritional needs
+- Provide clear, actionable advice for cat owners
 
-Always respond with structured JSON data as requested and keep explanations concise but informative.
+Always respond with structured JSON data and prioritize cat health and safety.
 '''),
     );
     return _visionModel!;
@@ -69,7 +70,7 @@ Always respond with structured JSON data as requested and keep explanations conc
       return aiResult;
     } catch (e) {
       print('❌ Error in pet food recognition: $e');
-      return _getMockPetFoodResult();
+      return _getUnknownResult();
     }
   }
 
@@ -98,34 +99,43 @@ Always respond with structured JSON data as requested and keep explanations conc
         ); // Simple compression
       }
 
-      // Enhanced prompt to extract real ingredients with cleaner output
+      // Enhanced prompt to handle cat food detection
       final prompt = '''
-Analyze this pet food package image carefully and extract ALL information visible. Look for:
-1. Product name and brand
-2. Complete ingredients list (usually starts with "Ingredients:" or "INGREDIENTS:")
-3. Nutritional information panel
-4. Pet type (dog/cat)
+FIRST: Determine if this image contains CAT FOOD packaging or ingredients.
 
-Respond with detailed JSON - keep benefits and warnings concise and helpful:
+If this is NOT cat food (dog food, human food, or no food visible), respond with:
+{
+  "productName": "Unknown",
+  "brandName": "Unknown", 
+  "animalType": "unknown",
+  "ingredients": [],
+  "nutritionalInfo": {},
+  "safetyScore": 0,
+  "warnings": ["This does not appear to be cat food"],
+  "benefits": [],
+  "recommendation": "Unable to analyze - not cat food or no food packaging detected"
+}
+
+If this IS cat food, analyze the package and respond with detailed JSON:
 {
   "productName": "exact product name from package",
-  "brandName": "brand name found on package",
-  "animalType": "dog or cat",
+  "brandName": "brand name found on package", 
+  "animalType": "cat",
   "ingredients": ["list", "of", "actual", "ingredients", "from", "the", "package"],
   "nutritionalInfo": {
     "protein": "X%",
-    "fat": "X%", 
-    "fiber": "X%",
+    "fat": "X%",
+    "fiber": "X%", 
     "moisture": "X%",
     "calories": "X kcal/cup"
   },
-  "safetyScore": x (from 0 to 100, x > 90 if the food is suitable for most pets, x < 75 if not),
-  "warnings": ["brief, specific warnings only"],
-  "benefits": ["brief, key benefits only"],
-  "recommendation": "concise recommendation based on actual ingredients"
+  "safetyScore": x (from 0 to 100, based on cat-specific nutritional needs),
+  "warnings": ["cat-specific warnings only"],
+  "benefits": ["cat-specific benefits only"], 
+  "recommendation": "recommendation for cat owners based on actual ingredients"
 }
-R
-IMPORTANT: Extract the complete, actual ingredients list from the package. Keep warnings and benefits brief and relevant.''';
+
+CRITICAL: Only analyze as cat food if you can clearly identify it as such. Otherwise, use the "unknown" response.''';
 
       print('🤖 Sending to Google Generative AI...');
 
@@ -137,7 +147,7 @@ IMPORTANT: Extract the complete, actual ingredients list from the package. Keep 
 
       if (responseText == null || responseText.isEmpty) {
         print('❌ Empty response from Google Generative AI');
-        return _getMockPetFoodResult();
+        return _getUnknownResult();
       }
 
       print('✅ Received response: ${responseText.length} chars');
@@ -147,11 +157,11 @@ IMPORTANT: Extract the complete, actual ingredients list from the package. Keep 
         return _parseGoogleAIResponse(responseText);
       } catch (parseError) {
         print('❌ Parse error: $parseError');
-        return _getMockPetFoodResult();
+        return _getUnknownResult();
       }
     } catch (e) {
       print('❌ Google Generative AI analysis error: $e');
-      return _getMockPetFoodResult();
+      return _getUnknownResult();
     }
   }
 
@@ -160,15 +170,24 @@ IMPORTANT: Extract the complete, actual ingredients list from the package. Keep 
     try {
       print('🔍 Parsing response...');
 
+      // Check if the response indicates unknown/non-cat-food
+      if (responseText.toLowerCase().contains('"animaltype": "unknown"') ||
+          responseText.toLowerCase().contains('"productname": "unknown"') ||
+          responseText.toLowerCase().contains('not cat food') ||
+          responseText.toLowerCase().contains('unable to analyze')) {
+        print('ℹ️ Detected unknown/non-cat-food response');
+        return _getUnknownResult();
+      }
+
       // Default values
-      String productName = 'Pet Food Package';
+      String productName = 'Cat Food Package';
       String brandName = 'Unknown Brand';
-      String animalType = 'dog';
+      String animalType = 'cat';
       double safetyScore = 75.0;
       List<String> warnings = [];
-      List<String> benefits = ['Good protein source'];
+      List<String> benefits = [];
       List<String> extractedIngredients = [];
-      String recommendation = 'Generally safe for pets';
+      String recommendation = 'Generally safe for cats';
 
       // Try to extract JSON first for complete parsing
       final jsonMatch = RegExp(
@@ -179,6 +198,14 @@ IMPORTANT: Extract the complete, actual ingredients list from the package. Keep 
         try {
           final jsonStr = jsonMatch.group(0)!;
           final data = json.decode(jsonStr);
+
+          // Check if this is an unknown response from the JSON
+          if (data['animalType'] == 'unknown' ||
+              data['productName'] == 'Unknown' ||
+              data['safetyScore'] == 0) {
+            print('ℹ️ JSON indicates unknown/non-cat-food');
+            return _getUnknownResult();
+          }
 
           productName = data['productName'] ?? productName;
           brandName = data['brandName'] ?? brandName;
@@ -221,6 +248,12 @@ IMPORTANT: Extract the complete, actual ingredients list from the package. Keep 
         }
       }
 
+      // If no ingredients found and it's supposed to be cat food, return unknown
+      if (extractedIngredients.isEmpty && animalType == 'cat') {
+        print('⚠️ No ingredients found for cat food, returning unknown');
+        return _getUnknownResult();
+      }
+
       // If no ingredients extracted from JSON, try regex patterns
       if (extractedIngredients.isEmpty) {
         print('🔍 Trying regex extraction for ingredients...');
@@ -256,26 +289,18 @@ IMPORTANT: Extract the complete, actual ingredients list from the package. Keep 
         }
       }
 
-      // If no ingredients extracted, provide fallback
+      // If still no ingredients found, return unknown
       if (extractedIngredients.isEmpty) {
-        extractedIngredients = [
-          'Chicken',
-          'Rice',
-          'Chicken Meal',
-          'Vegetables',
-          'Vitamins',
-          'Minerals',
-          'Natural Flavors',
-        ];
-        print('⚠️ No ingredients found, using fallback list');
-      } else {
-        print(
-          '✅ Extracted ${extractedIngredients.length} ingredients: ${extractedIngredients.take(3).join(', ')}...',
-        );
+        print('⚠️ No ingredients extracted, returning unknown result');
+        return _getUnknownResult();
       }
 
+      print(
+        '✅ Extracted ${extractedIngredients.length} ingredients: ${extractedIngredients.take(3).join(', ')}...',
+      );
+
       // Fallback regex extraction for individual fields if JSON failed
-      if (productName == 'Pet Food Package') {
+      if (productName == 'Cat Food Package') {
         final productMatch = RegExp(
           r'"productName"\s*:\s*"([^"]*)"',
         ).firstMatch(responseText);
@@ -315,7 +340,7 @@ IMPORTANT: Extract the complete, actual ingredients list from the package. Keep 
           AllergenInfo(
             name: 'Grain',
             type: 'Potential Allergen',
-            description: 'May cause sensitivity in some pets',
+            description: 'May cause sensitivity in some cats',
           ),
         ],
         benefits: benefits.isNotEmpty
@@ -323,7 +348,7 @@ IMPORTANT: Extract the complete, actual ingredients list from the package. Keep 
             : [
                 'Complete nutrition for daily feeding',
                 'Quality protein for healthy development',
-                'Balanced formula for active pets',
+                'Balanced formula for active cats',
               ],
         warnings: warnings.isEmpty
             ? ['Transition gradually when changing foods']
@@ -333,59 +358,26 @@ IMPORTANT: Extract the complete, actual ingredients list from the package. Keep 
       );
     } catch (e) {
       print('❌ Parse error: $e');
-      return _getMockPetFoodResult();
+      return _getUnknownResult();
     }
   }
 
-  /// Returns mock data for testing and fallback
-  PetFoodRecognitionResult _getMockPetFoodResult() {
+  /// Returns unknown result when image is not cat food or analysis fails
+  PetFoodRecognitionResult _getUnknownResult() {
     return PetFoodRecognitionResult(
-      productName: 'Premium Pet Food',
-      brandName: 'Sample Brand',
-      animalType: 'dog',
-      ingredients: [
-        'Deboned Chicken',
-        'Sweet Potatoes',
-        'Peas',
-        'Chicken Meal',
-        'Canola Oil',
-        'Tomato Pomace',
-        'Natural Flavor',
-        'Flaxseed',
-        'Vitamins',
-        'Minerals',
-        'Taurine',
-        'Mixed Tocopherols',
-      ],
-      nutritionalInfo: {
-        'Protein': '26%',
-        'Fat': '16%',
-        'Fiber': '3%',
-        'Moisture': '12%',
-        'Calories': '415 kcal/cup',
-      },
-      safetyScore: 80.0,
+      productName: 'Unknown',
+      brandName: 'Unknown',
+      animalType: 'unknown',
+      ingredients: [],
+      nutritionalInfo: {},
+      safetyScore: 0,
       harmfulIngredients: [],
-      allergens: [
-        AllergenInfo(
-          name: 'Chicken',
-          type: 'Protein Allergen',
-          description: 'May cause allergic reactions in sensitive pets',
-        ),
-      ],
-      benefits: [
-        'High-quality protein for muscle development',
-        'Natural ingredients with no artificial preservatives',
-        'Balanced nutrition for active pets',
-        'Omega fatty acids for healthy coat',
-      ],
-      warnings: [
-        'Introduce gradually over 7-10 days',
-        'Monitor for any digestive changes',
-      ],
+      allergens: [],
+      benefits: [],
+      warnings: ['This does not appear to be cat food'],
       recommendation:
-          'Quality ingredients make this suitable for most pets. Always transition foods gradually.',
-      confidence: 0.6,
+          'Unable to analyze - not cat food or no food packaging detected',
+      confidence: 0.0,
     );
   }
 }
