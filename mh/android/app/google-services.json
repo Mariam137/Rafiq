@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "321951599030",
+    "project_id": "smac-f1ece",
+    "storage_bucket": "smac-f1ece.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:321951599030:android:d47699fd65b47efb449917",
+        "android_client_info": {
+          "package_name": "com.example.mh"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAGCLn_37tr6pmxer-Pap2aMvxP50RUP1M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
