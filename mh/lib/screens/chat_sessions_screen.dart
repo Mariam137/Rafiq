@@ -51,7 +51,7 @@ class _ChatSessionsScreenState extends State<ChatSessionsScreen> {
           petType: result['petType'],
           petName: result['petName'],
         );
-        
+
         if (mounted) {
           // Show success alert
           ScaffoldMessenger.of(context).showSnackBar(
@@ -76,7 +76,7 @@ class _ChatSessionsScreenState extends State<ChatSessionsScreen> {
               ),
             ),
           );
-          
+
           // Small delay to show the alert before navigating
           await Future.delayed(const Duration(milliseconds: 500));
           Navigator.pop(context); // Return to chat
@@ -127,7 +127,7 @@ class _ChatSessionsScreenState extends State<ChatSessionsScreen> {
 
   Future<void> _renameSession(ChatSession session) async {
     final controller = TextEditingController(text: session.title);
-    
+
     final newTitle = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
@@ -175,17 +175,14 @@ class _ChatSessionsScreenState extends State<ChatSessionsScreen> {
         title: const Text('Chat Sessions'),
         backgroundColor: Colors.transparent,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _loadSessions,
-          ),
+          IconButton(icon: const Icon(Icons.refresh), onPressed: _loadSessions),
         ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _sessions.isEmpty
-              ? _buildEmptyState()
-              : _buildSessionsList(),
+          ? _buildEmptyState()
+          : _buildSessionsList(),
       floatingActionButton: FloatingActionButton(
         onPressed: _createNewSession,
         child: const Icon(Icons.add),
@@ -198,11 +195,7 @@ class _ChatSessionsScreenState extends State<ChatSessionsScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.chat_bubble_outline,
-            size: 80,
-            color: Colors.grey[400],
-          ),
+          Icon(Icons.chat_bubble_outline, size: 80, color: Colors.grey[400]),
           const SizedBox(height: 16),
           Text(
             'No Chat Sessions Yet',
@@ -216,10 +209,7 @@ class _ChatSessionsScreenState extends State<ChatSessionsScreen> {
           Text(
             'Create your first chat session to start\ngetting pet care advice',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 16,
-              color: Colors.grey[500],
-            ),
+            style: TextStyle(fontSize: 16, color: Colors.grey[500]),
           ),
           const SizedBox(height: 24),
           ElevatedButton.icon(
@@ -245,8 +235,8 @@ class _ChatSessionsScreenState extends State<ChatSessionsScreen> {
 
   Widget _buildSessionCard(ChatSession session) {
     final isCurrentSession = _aiService.currentSessionId == session.id;
-    final lastMessage = session.messages.isNotEmpty 
-        ? session.messages.last 
+    final lastMessage = session.messages.isNotEmpty
+        ? session.messages.last
         : null;
 
     return Card(
@@ -254,15 +244,15 @@ class _ChatSessionsScreenState extends State<ChatSessionsScreen> {
       elevation: isCurrentSession ? 4 : 1,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: isCurrentSession 
+        side: isCurrentSession
             ? BorderSide(color: Theme.of(context).primaryColor, width: 2)
             : BorderSide.none,
       ),
       child: ListTile(
         contentPadding: const EdgeInsets.all(16),
         leading: CircleAvatar(
-          backgroundColor: isCurrentSession 
-              ? Theme.of(context).primaryColor 
+          backgroundColor: isCurrentSession
+              ? Theme.of(context).primaryColor
               : Colors.grey[300],
           child: Icon(
             session.petType != null ? Icons.pets : Icons.chat,
@@ -275,7 +265,9 @@ class _ChatSessionsScreenState extends State<ChatSessionsScreen> {
               child: Text(
                 session.title,
                 style: TextStyle(
-                  fontWeight: isCurrentSession ? FontWeight.bold : FontWeight.w500,
+                  fontWeight: isCurrentSession
+                      ? FontWeight.bold
+                      : FontWeight.w500,
                 ),
               ),
             ),
@@ -316,10 +308,7 @@ class _ChatSessionsScreenState extends State<ChatSessionsScreen> {
                 lastMessage.text,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.grey[600],
-                ),
+                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
               ),
             const SizedBox(height: 8),
             Row(
@@ -328,18 +317,12 @@ class _ChatSessionsScreenState extends State<ChatSessionsScreen> {
                 const SizedBox(width: 4),
                 Text(
                   _formatDate(session.lastUpdated),
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: Colors.grey[500],
-                  ),
+                  style: TextStyle(fontSize: 10, color: Colors.grey[500]),
                 ),
                 const Spacer(),
                 Text(
                   '${session.messages.length} messages',
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: Colors.grey[500],
-                  ),
+                  style: TextStyle(fontSize: 10, color: Colors.grey[500]),
                 ),
               ],
             ),
@@ -388,7 +371,9 @@ class _ChatSessionsScreenState extends State<ChatSessionsScreen> {
           } catch (e) {
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Failed to switch to chat session')),
+                const SnackBar(
+                  content: Text('Failed to switch to chat session'),
+                ),
               );
             }
           }
@@ -424,11 +409,19 @@ class _NewChatDialogState extends State<NewChatDialog> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _petNameController = TextEditingController();
-  
+
   String? _selectedPetType;
-  
+
   final List<String> _petTypes = [
-    'Dog', 'Cat', 'Bird', 'Rabbit', 'Hamster', 'Guinea Pig', 'Fish', 'Reptile', 'Other'
+    'Dog',
+    'Cat',
+    'Bird',
+    'Rabbit',
+    'Hamster',
+    'Guinea Pig',
+    'Fish',
+    'Reptile',
+    'Other',
   ];
 
   @override
@@ -453,7 +446,8 @@ class _NewChatDialogState extends State<NewChatDialog> {
                 labelText: 'Chat Title',
                 border: OutlineInputBorder(),
               ),
-              validator: (value) => value?.isEmpty ?? true ? 'Title is required' : null,
+              validator: (value) =>
+                  value?.isEmpty ?? true ? 'Title is required' : null,
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
@@ -462,10 +456,11 @@ class _NewChatDialogState extends State<NewChatDialog> {
                 border: OutlineInputBorder(),
               ),
               value: _selectedPetType,
-              items: _petTypes.map((type) => DropdownMenuItem(
-                value: type,
-                child: Text(type),
-              )).toList(),
+              items: _petTypes
+                  .map(
+                    (type) => DropdownMenuItem(value: type, child: Text(type)),
+                  )
+                  .toList(),
               onChanged: (value) => setState(() => _selectedPetType = value),
             ),
             const SizedBox(height: 16),
@@ -490,8 +485,8 @@ class _NewChatDialogState extends State<NewChatDialog> {
               Navigator.pop(context, {
                 'title': _titleController.text.trim(),
                 'petType': _selectedPetType,
-                'petName': _petNameController.text.trim().isNotEmpty 
-                    ? _petNameController.text.trim() 
+                'petName': _petNameController.text.trim().isNotEmpty
+                    ? _petNameController.text.trim()
                     : null,
               });
             }

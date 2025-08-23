@@ -26,13 +26,11 @@ class ChatStorageService {
     try {
       final prefs = await SharedPreferences.getInstance();
       final sessionsString = prefs.getString(_chatSessionsKey);
-      
+
       if (sessionsString == null) return [];
-      
+
       final sessionsJson = jsonDecode(sessionsString) as List;
-      return sessionsJson
-          .map((json) => ChatSession.fromJson(json))
-          .toList()
+      return sessionsJson.map((json) => ChatSession.fromJson(json)).toList()
         ..sort((a, b) => b.lastUpdated.compareTo(a.lastUpdated));
     } catch (e) {
       print('Error loading chat sessions: $e');
@@ -45,13 +43,13 @@ class ChatStorageService {
     try {
       final sessions = await loadChatSessions();
       final existingIndex = sessions.indexWhere((s) => s.id == session.id);
-      
+
       if (existingIndex >= 0) {
         sessions[existingIndex] = session;
       } else {
         sessions.insert(0, session);
       }
-      
+
       await saveChatSessions(sessions);
     } catch (e) {
       print('Error saving chat session: $e');
@@ -119,7 +117,7 @@ class ChatStorageService {
       final sessions = sessionsJson
           .map((json) => ChatSession.fromJson(json))
           .toList();
-      
+
       await saveChatSessions(sessions);
       return true;
     } catch (e) {

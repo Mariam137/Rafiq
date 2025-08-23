@@ -5,32 +5,43 @@ class PetHealthConsultationDialog extends StatefulWidget {
   const PetHealthConsultationDialog({super.key});
 
   @override
-  State<PetHealthConsultationDialog> createState() => _PetHealthConsultationDialogState();
+  State<PetHealthConsultationDialog> createState() =>
+      _PetHealthConsultationDialogState();
 }
 
-class _PetHealthConsultationDialogState extends State<PetHealthConsultationDialog> {
+class _PetHealthConsultationDialogState
+    extends State<PetHealthConsultationDialog> {
   final _formKey = GlobalKey<FormState>();
   final AIAssistantService _aiService = AIAssistantService();
-  
+
   String? _petType;
   String? _petAge;
   String? _petBreed;
   String? _concernType;
   final TextEditingController _symptomsController = TextEditingController();
-  final TextEditingController _additionalInfoController = TextEditingController();
-  
+  final TextEditingController _additionalInfoController =
+      TextEditingController();
+
   bool _isLoading = false;
   String? _aiResponse;
 
   final List<String> _petTypes = [
-    'Dog', 'Cat', 'Bird', 'Rabbit', 'Hamster', 'Guinea Pig', 'Fish', 'Reptile', 'Other'
+    'Dog',
+    'Cat',
+    'Bird',
+    'Rabbit',
+    'Hamster',
+    'Guinea Pig',
+    'Fish',
+    'Reptile',
+    'Other',
   ];
 
   final List<String> _ageRanges = [
-    'Puppy/Kitten (0-1 year)', 
-    'Young Adult (1-3 years)', 
-    'Adult (3-7 years)', 
-    'Senior (7+ years)'
+    'Puppy/Kitten (0-1 year)',
+    'Young Adult (1-3 years)',
+    'Adult (3-7 years)',
+    'Senior (7+ years)',
   ];
 
   final List<String> _concernTypes = [
@@ -54,7 +65,8 @@ class _PetHealthConsultationDialogState extends State<PetHealthConsultationDialo
     });
 
     try {
-      final consultationPrompt = '''
+      final consultationPrompt =
+          '''
 Pet Consultation Request:
 
 Pet Information:
@@ -81,14 +93,15 @@ If this appears to be an emergency situation, please emphasize the need for imme
 ''';
 
       final response = await _aiService.sendMessage(consultationPrompt);
-      
+
       setState(() {
         _aiResponse = response;
         _isLoading = false;
       });
     } catch (e) {
       setState(() {
-        _aiResponse = 'I apologize, but I encountered an error processing your consultation. Please try again or consult with a veterinarian directly for your pet care concerns.';
+        _aiResponse =
+            'I apologize, but I encountered an error processing your consultation. Please try again or consult with a veterinarian directly for your pet care concerns.';
         _isLoading = false;
       });
     }
@@ -111,10 +124,7 @@ If this appears to be an emergency situation, please emphasize the need for imme
                 const Expanded(
                   child: Text(
                     'Pet Health Consultation',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                 ),
                 IconButton(
@@ -124,7 +134,7 @@ If this appears to be an emergency situation, please emphasize the need for imme
               ],
             ),
             const SizedBox(height: 16),
-            
+
             if (_aiResponse == null) ...[
               Expanded(
                 child: Form(
@@ -140,12 +150,18 @@ If this appears to be an emergency situation, please emphasize the need for imme
                             border: OutlineInputBorder(),
                           ),
                           value: _petType,
-                          items: _petTypes.map((type) => DropdownMenuItem(
-                            value: type,
-                            child: Text(type),
-                          )).toList(),
-                          onChanged: (value) => setState(() => _petType = value),
-                          validator: (value) => value == null ? 'Please select pet type' : null,
+                          items: _petTypes
+                              .map(
+                                (type) => DropdownMenuItem(
+                                  value: type,
+                                  child: Text(type),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (value) =>
+                              setState(() => _petType = value),
+                          validator: (value) =>
+                              value == null ? 'Please select pet type' : null,
                         ),
                         const SizedBox(height: 16),
 
@@ -156,12 +172,17 @@ If this appears to be an emergency situation, please emphasize the need for imme
                             border: OutlineInputBorder(),
                           ),
                           value: _petAge,
-                          items: _ageRanges.map((age) => DropdownMenuItem(
-                            value: age,
-                            child: Text(age),
-                          )).toList(),
+                          items: _ageRanges
+                              .map(
+                                (age) => DropdownMenuItem(
+                                  value: age,
+                                  child: Text(age),
+                                ),
+                              )
+                              .toList(),
                           onChanged: (value) => setState(() => _petAge = value),
-                          validator: (value) => value == null ? 'Please select pet age' : null,
+                          validator: (value) =>
+                              value == null ? 'Please select pet age' : null,
                         ),
                         const SizedBox(height: 16),
 
@@ -183,12 +204,19 @@ If this appears to be an emergency situation, please emphasize the need for imme
                             border: OutlineInputBorder(),
                           ),
                           value: _concernType,
-                          items: _concernTypes.map((type) => DropdownMenuItem(
-                            value: type,
-                            child: Text(type),
-                          )).toList(),
-                          onChanged: (value) => setState(() => _concernType = value),
-                          validator: (value) => value == null ? 'Please select concern type' : null,
+                          items: _concernTypes
+                              .map(
+                                (type) => DropdownMenuItem(
+                                  value: type,
+                                  child: Text(type),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (value) =>
+                              setState(() => _concernType = value),
+                          validator: (value) => value == null
+                              ? 'Please select concern type'
+                              : null,
                         ),
                         const SizedBox(height: 16),
 
@@ -198,10 +226,13 @@ If this appears to be an emergency situation, please emphasize the need for imme
                           decoration: const InputDecoration(
                             labelText: 'Describe the issue or question *',
                             border: OutlineInputBorder(),
-                            hintText: 'Provide detailed description of symptoms, behaviors, or questions...',
+                            hintText:
+                                'Provide detailed description of symptoms, behaviors, or questions...',
                           ),
                           maxLines: 4,
-                          validator: (value) => value?.isEmpty ?? true ? 'Please describe the issue' : null,
+                          validator: (value) => value?.isEmpty ?? true
+                              ? 'Please describe the issue'
+                              : null,
                         ),
                         const SizedBox(height: 16),
 
@@ -211,7 +242,8 @@ If this appears to be an emergency situation, please emphasize the need for imme
                           decoration: const InputDecoration(
                             labelText: 'Additional Information (Optional)',
                             border: OutlineInputBorder(),
-                            hintText: 'Any other relevant details about your pet\'s health, diet, environment, etc.',
+                            hintText:
+                                'Any other relevant details about your pet\'s health, diet, environment, etc.',
                           ),
                           maxLines: 3,
                         ),
@@ -259,7 +291,9 @@ If this appears to be an emergency situation, please emphasize the need for imme
                         decoration: BoxDecoration(
                           color: Colors.blue.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.blue.withOpacity(0.3)),
+                          border: Border.all(
+                            color: Colors.blue.withOpacity(0.3),
+                          ),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -288,7 +322,9 @@ If this appears to be an emergency situation, please emphasize the need for imme
                         decoration: BoxDecoration(
                           color: Colors.amber.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.amber.withOpacity(0.3)),
+                          border: Border.all(
+                            color: Colors.amber.withOpacity(0.3),
+                          ),
                         ),
                         child: const Row(
                           children: [

@@ -15,9 +15,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   final List<OnboardingPage> _pages = [
     OnboardingPage(
-      title: "Welcome to Pet Care",
+      title: "Welcome to Rafiq",
       description:
-          "Your all-in-one platform for pet health monitoring, nutrition tracking, and community support.",
+          "Your all-in-one platform for sustainable pet care — health monitoring, nutrition tracking, and community support.",
       imagePath: "🐾",
       color: const Color(0xFF6B46C1),
     ),

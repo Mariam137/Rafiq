@@ -3,7 +3,6 @@ import 'signup_screen.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/custom_button.dart';
 import '../services/auth_service.dart';
-import '../debug/debug_auth_screen.dart';
 import '../screens/home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -70,25 +69,14 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 8),
 
                     Text(
-                      'Sign in to continue your pet care journey',
+                      'Sign in to continue your Rafiq journey',
                       style: Theme.of(
                         context,
                       ).textTheme.bodyLarge?.copyWith(color: Colors.grey[600]),
                       textAlign: TextAlign.center,
                     ),
 
-                    // Debug button (remove in production)
-                    const SizedBox(height: 16),
-                    TextButton(
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => const DebugAuthScreen(),
-                          ),
-                        );
-                      },
-                      child: const Text('Debug Auth State'),
-                    ),
+                    // debug button removed
                   ],
                 ),
               ),
@@ -207,44 +195,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const SizedBox(height: 24),
 
-                    // Divider
-                    Row(
-                      children: [
-                        Expanded(child: Divider(color: Colors.grey[300])),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Text(
-                            'OR',
-                            style: TextStyle(
-                              color: Colors.grey[600],
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                        Expanded(child: Divider(color: Colors.grey[300])),
-                      ],
-                    ),
-
-                    const SizedBox(height: 24),
-
-                    // Social Login Buttons
-                    _buildSocialLoginButton(
-                      'Continue with Google',
-                      Icons.login,
-                      Colors.red,
-                      () => _handleSocialLogin('google'),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    _buildSocialLoginButton(
-                      'Continue with Apple',
-                      Icons.apple,
-                      Colors.black,
-                      () => _handleSocialLogin('apple'),
-                    ),
-
-                    const SizedBox(height: 32),
+                    // social login and debug removed
 
                     // Sign Up Link
                     Center(
@@ -278,35 +229,6 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _buildSocialLoginButton(
-    String text,
-    IconData icon,
-    Color color,
-    VoidCallback onPressed,
-  ) {
-    return SizedBox(
-      width: double.infinity,
-      child: OutlinedButton.icon(
-        onPressed: onPressed,
-        icon: Icon(icon, color: color),
-        label: Text(
-          text,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: Colors.black87,
-          ),
-        ),
-        style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          side: BorderSide(color: Colors.grey[300]!),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      ),
-    );
-  }
 
   void _handleLogin() async {
     if (_formKey.currentState!.validate()) {
@@ -362,32 +284,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _handleSocialLogin(String provider) async {
-    setState(() {
-      _isLoading = true;
-    });
-
-    AuthResult? authResult;
-
-    if (provider == 'google') {
-      authResult = await AuthService().signInWithGoogle();
-    } else if (provider == 'apple') {
-      authResult = await AuthService().signInWithApple();
-    }
-
-    setState(() {
-      _isLoading = false;
-    });
-
-    if (mounted && authResult != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(authResult.message),
-          backgroundColor: authResult.success ? Colors.green : Colors.red,
-        ),
-      );
-    }
-  }
+  // social login helpers removed
 
   void _showForgotPasswordDialog() {
     showDialog(

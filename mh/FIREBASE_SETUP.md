@@ -1,4 +1,4 @@
-# Firebase Setup Instructions for Pet Care App
+# Firebase Setup Instructions for Rafiq
 
 ## 1. Firebase Console Setup
 
@@ -43,7 +43,7 @@
 
 1. In Firebase Console, click the Android icon to add Android app
 2. Enter Android package name: `com.example.mh` (or your package name from android/app/build.gradle)
-3. Enter App nickname: `Pet Care Android`
+3. Enter App nickname: `Rafiq Android`
 4. Enter Debug signing certificate SHA-1 (get it using the command below)
 5. Click "Register app"
 
@@ -69,7 +69,7 @@ Copy the SHA1 from the debug keystore.
 
 1. In Firebase Console, click the iOS icon to add iOS app
 2. Enter iOS bundle ID: `com.example.mh` (from ios/Runner.xcodeproj)
-3. Enter App nickname: `Pet Care iOS`
+3. Enter App nickname: `Rafiq iOS`
 4. Enter App Store ID (if you have one)
 5. Click "Register app"
 
@@ -86,7 +86,7 @@ Copy the SHA1 from the debug keystore.
 #### A. Add Web App
 
 1. In Firebase Console, click the Web icon to add web app
-2. Enter App nickname: `Pet Care Web`
+2. Enter App nickname: `Rafiq Web`
 3. Check "Also set up Firebase Hosting" if you plan to host
 4. Click "Register app"
 

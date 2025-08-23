@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/auth_service.dart';
+import '../services/community_service.dart';
+import '../widgets/user_posts_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -11,7 +13,33 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   final User? user = AuthService().currentUser;
+  final _communityService = CommunityService();
   bool _isLoading = false;
+  int _userPostsCount = 0;
+  int _userCommentsCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserStats();
+  }
+
+  Future<void> _loadUserStats() async {
+    if (user != null) {
+      try {
+        final userId = user!.uid;
+        final posts = await _communityService.getUserPosts(userId);
+        final communityUser = await _communityService.getCurrentUser();
+        
+        setState(() {
+          _userPostsCount = posts.length;
+          _userCommentsCount = communityUser?.commentsCount ?? 0;
+        });
+      } catch (e) {
+        print('Error loading user stats: $e');
+      }
+    }
+  }
 
   Future<void> _handleLogout() async {
     // Show confirmation dialog
@@ -163,6 +191,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  void _navigateToMyPosts() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const UserPostsScreen()),
+    ).then((_) => _loadUserStats()); // Refresh stats when returning
+  }
+
   String _getProviderDisplayName(String providerId) {
     switch (providerId) {
       case 'google.com':
@@ -275,8 +310,51 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
               ),
             ),
+
+          // Community Stats
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _buildStatItem('Posts', _userPostsCount.toString(), Icons.post_add),
+              Container(
+                height: 30,
+                width: 1,
+                color: Colors.white.withOpacity(0.3),
+              ),
+              _buildStatItem('Comments', _userCommentsCount.toString(), Icons.comment),
+            ],
+          ),
         ],
       ),
+    );
+  }
+
+  Widget _buildStatItem(String label, String value, IconData icon) {
+    return Column(
+      children: [
+        Icon(
+          icon,
+          color: Colors.white.withOpacity(0.9),
+          size: 20,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        Text(
+          label,
+          style: TextStyle(
+            color: Colors.white.withOpacity(0.8),
+            fontSize: 12,
+          ),
+        ),
+      ],
     );
   }
 
@@ -412,6 +490,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _loadUserStats,
+          ),
+        ],
       ),
       body: Stack(
         children: [
@@ -484,6 +568,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ),
                       const SizedBox(height: 16),
+
+                      // My Posts Button
+                      _buildActionButton(
+                        title: 'My Posts',
+                        icon: Icons.post_add,
+                        onTap: _navigateToMyPosts,
+                        color: Colors.blue,
+                      ),
 
                       // Email Verification Button (only show if not verified)
                       if (!user!.emailVerified)

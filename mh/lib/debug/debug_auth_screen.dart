@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/auth_service.dart';
+import 'cloudinary_test.dart';
+import 'comments_debug_screen.dart';
 
 class DebugAuthScreen extends StatefulWidget {
   const DebugAuthScreen({super.key});
@@ -105,6 +107,34 @@ class _DebugAuthScreenState extends State<DebugAuthScreen> {
                   child: const Text('Sign Out'),
                 ),
               ],
+            ),
+
+            const SizedBox(height: 16),
+
+            ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const CloudinaryTest(),
+                  ),
+                );
+              },
+              child: const Text('Test Cloudinary Setup'),
+            ),
+
+            const SizedBox(height: 16),
+
+            ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const CommentsDebugScreen(),
+                  ),
+                );
+              },
+              child: const Text('Debug Comments'),
             ),
 
             const SizedBox(height: 20),

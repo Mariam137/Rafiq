@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import '../models/community_models.dart';
+import '../services/community_service.dart';
+import '../widgets/create_post_screen.dart';
+import '../widgets/post_detail_screen.dart';
 
 class CommunityScreen extends StatefulWidget {
   const CommunityScreen({super.key});
@@ -10,90 +14,18 @@ class CommunityScreen extends StatefulWidget {
 class _CommunityScreenState extends State<CommunityScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  String _selectedCategory = 'All';
-
-  final List<String> _categories = [
-    'All',
-    'Adoption',
-    'Food Recommendations',
-    'Lost Animal',
-    'Health & Wellness',
-    'Training Tips',
-    'Other',
-  ];
-
-  final List<CommunityPost> _posts = [
-    CommunityPost(
-      id: '1',
-      username: 'PetLover2024',
-      avatar: 'PL',
-      category: 'Adoption',
-      title: 'Looking for a loving home for rescued puppies',
-      content:
-          'I have 4 beautiful golden retriever mix puppies that need loving homes. They are 8 weeks old, vaccinated, and very friendly with children.',
-      timestamp: DateTime.now().subtract(const Duration(hours: 2)),
-      likes: 24,
-      comments: 8,
-      isLiked: false,
-    ),
-    CommunityPost(
-      id: '2',
-      username: 'HealthyPets',
-      avatar: 'HP',
-      category: 'Food Recommendations',
-      title: 'Best grain-free food for sensitive stomachs?',
-      content:
-          'My German Shepherd has been having digestive issues. Can anyone recommend a good grain-free food that\'s gentle on the stomach?',
-      timestamp: DateTime.now().subtract(const Duration(hours: 4)),
-      likes: 15,
-      comments: 12,
-      isLiked: true,
-    ),
-    CommunityPost(
-      id: '3',
-      username: 'CatMom',
-      avatar: 'CM',
-      category: 'Health & Wellness',
-      title: 'Indoor cat exercise ideas?',
-      content:
-          'My cat is getting a bit overweight and I need some creative exercise ideas for indoor cats. Any suggestions?',
-      timestamp: DateTime.now().subtract(const Duration(hours: 6)),
-      likes: 31,
-      comments: 18,
-      isLiked: false,
-    ),
-    CommunityPost(
-      id: '4',
-      username: 'DogTrainer',
-      avatar: 'DT',
-      category: 'Training Tips',
-      title: 'Positive reinforcement success story',
-      content:
-          'After 3 months of consistent positive reinforcement training, my rescue dog has completely stopped destructive behavior. Patience really pays off!',
-      timestamp: DateTime.now().subtract(const Duration(days: 1)),
-      likes: 67,
-      comments: 23,
-      isLiked: true,
-    ),
-    CommunityPost(
-      id: '5',
-      username: 'LostPetAlert',
-      avatar: 'LP',
-      category: 'Lost Animal',
-      title: 'FOUND: Small white dog near Central Park',
-      content:
-          'Found a small white Maltese near Central Park entrance. Very friendly, appears to be well-cared for. Contact me if this is your pet!',
-      timestamp: DateTime.now().subtract(const Duration(days: 1, hours: 3)),
-      likes: 89,
-      comments: 15,
-      isLiked: false,
-    ),
-  ];
+  final _communityService = CommunityService();
+  
+  PostCategory _selectedCategory = PostCategory.all;
+  List<CommunityPost> _posts = [];
+  bool _isLoading = true;
+  bool _hasError = false;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _loadPosts();
   }
 
   @override
@@ -102,11 +34,71 @@ class _CommunityScreenState extends State<CommunityScreen>
     super.dispose();
   }
 
-  List<CommunityPost> get _filteredPosts {
-    if (_selectedCategory == 'All') {
-      return _posts;
+  Future<void> _loadPosts() async {
+    setState(() {
+      _isLoading = true;
+      _hasError = false;
+    });
+
+    try {
+      final posts = await _communityService.getPosts(
+        category: _selectedCategory,
+        limit: 20,
+      );
+      setState(() {
+        _posts = posts;
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+        _hasError = true;
+      });
+      print('Error loading posts: $e');
     }
-    return _posts.where((post) => post.category == _selectedCategory).toList();
+  }
+
+  Future<void> _refreshPosts() async {
+    await _loadPosts();
+  }
+
+  void _onCategoryChanged(PostCategory category) {
+    setState(() {
+      _selectedCategory = category;
+    });
+    _loadPosts();
+  }
+
+  Future<void> _navigateToCreatePost() async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const CreatePostScreen()),
+    );
+
+    if (result == true) {
+      _refreshPosts();
+    }
+  }
+
+  void _navigateToPostDetail(CommunityPost post) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => PostDetailScreen(post: post),
+      ),
+    );
+  }
+
+  Future<void> _togglePostLike(CommunityPost post) async {
+    try {
+      await _communityService.togglePostLike(post.id);
+      // Refresh the specific post or reload all posts
+      _refreshPosts();
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to update like: $e')),
+      );
+    }
   }
 
   @override
@@ -123,8 +115,12 @@ class _CommunityScreenState extends State<CommunityScreen>
           IconButton(
             icon: const Icon(Icons.search),
             onPressed: () {
-              // Implement search functionality
+              // TODO: Implement search functionality
             },
+          ),
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _refreshPosts,
           ),
         ],
         bottom: TabBar(
@@ -143,9 +139,7 @@ class _CommunityScreenState extends State<CommunityScreen>
         children: [_buildPostsTab(), _buildCategoriesTab()],
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          _showCreatePostDialog();
-        },
+        onPressed: _navigateToCreatePost,
         backgroundColor: Theme.of(context).colorScheme.primary,
         child: const Icon(Icons.add, color: Colors.white),
       ),
@@ -162,24 +156,18 @@ class _CommunityScreenState extends State<CommunityScreen>
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: _categories.length,
+            itemCount: PostCategory.values.length,
             itemBuilder: (context, index) {
-              final category = _categories[index];
+              final category = PostCategory.values[index];
               final isSelected = category == _selectedCategory;
               return Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: FilterChip(
-                  label: Text(category),
+                  label: Text(category.displayName),
                   selected: isSelected,
-                  onSelected: (selected) {
-                    setState(() {
-                      _selectedCategory = category;
-                    });
-                  },
+                  onSelected: (selected) => _onCategoryChanged(category),
                   backgroundColor: Colors.white,
-                  selectedColor: Theme.of(
-                    context,
-                  ).colorScheme.primary.withOpacity(0.2),
+                  selectedColor: Theme.of(context).colorScheme.primary.withOpacity(0.2),
                   labelStyle: TextStyle(
                     color: isSelected
                         ? Theme.of(context).colorScheme.primary
@@ -196,53 +184,123 @@ class _CommunityScreenState extends State<CommunityScreen>
 
         // Posts list
         Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: _filteredPosts.length,
-            itemBuilder: (context, index) {
-              return _buildPostCard(_filteredPosts[index]);
-            },
-          ),
+          child: _buildPostsList(),
         ),
       ],
+    );
+  }
+
+  Widget _buildPostsList() {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_hasError) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.error_outline,
+              size: 64,
+              color: Colors.grey[400],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Failed to load posts',
+              style: TextStyle(
+                fontSize: 18,
+                color: Colors.grey[600],
+              ),
+            ),
+            const SizedBox(height: 8),
+            ElevatedButton(
+              onPressed: _refreshPosts,
+              child: const Text('Try Again'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_posts.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.pets,
+              size: 64,
+              color: Colors.grey[400],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'No posts yet',
+              style: TextStyle(
+                fontSize: 18,
+                color: Colors.grey[600],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Be the first to share something!',
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.grey[500],
+              ),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              onPressed: _navigateToCreatePost,
+              icon: const Icon(Icons.add),
+              label: const Text('Create Post'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _refreshPosts,
+      child: ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: _posts.length,
+        itemBuilder: (context, index) {
+          return _buildPostCard(_posts[index]);
+        },
+      ),
     );
   }
 
   Widget _buildCategoriesTab() {
     final categoryStats = [
       {
-        'name': 'Adoption',
-        'posts': 45,
+        'category': PostCategory.adoption,
         'icon': Icons.pets,
         'color': Colors.purple,
       },
       {
-        'name': 'Food Recommendations',
-        'posts': 89,
+        'category': PostCategory.foodRecommendations,
         'icon': Icons.restaurant,
         'color': Colors.green,
       },
       {
-        'name': 'Lost Animal',
-        'posts': 23,
+        'category': PostCategory.lostAnimal,
         'icon': Icons.search,
         'color': Colors.red,
       },
       {
-        'name': 'Health & Wellness',
-        'posts': 67,
+        'category': PostCategory.healthWellness,
         'icon': Icons.local_hospital,
         'color': Colors.blue,
       },
       {
-        'name': 'Training Tips',
-        'posts': 134,
+        'category': PostCategory.trainingTips,
         'icon': Icons.school,
         'color': Colors.orange,
       },
       {
-        'name': 'Other',
-        'posts': 78,
+        'category': PostCategory.other,
         'icon': Icons.more_horiz,
         'color': Colors.grey,
       },
@@ -252,7 +310,11 @@ class _CommunityScreenState extends State<CommunityScreen>
       padding: const EdgeInsets.all(16),
       itemCount: categoryStats.length,
       itemBuilder: (context, index) {
-        final category = categoryStats[index];
+        final item = categoryStats[index];
+        final category = item['category'] as PostCategory;
+        final postsInCategory = _posts.where((post) => 
+          PostCategoryExtension.fromString(post.category) == category).length;
+
         return Container(
           margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(
@@ -271,26 +333,24 @@ class _CommunityScreenState extends State<CommunityScreen>
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: (category['color'] as Color).withOpacity(0.1),
+                color: (item['color'] as Color).withOpacity(0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(
-                category['icon'] as IconData,
-                color: category['color'] as Color,
+                item['icon'] as IconData,
+                color: item['color'] as Color,
                 size: 20,
               ),
             ),
             title: Text(
-              category['name'] as String,
+              category.displayName,
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
-            subtitle: Text('${category['posts']} posts'),
+            subtitle: Text('$postsInCategory posts'),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: () {
-              setState(() {
-                _selectedCategory = category['name'] as String;
-                _tabController.animateTo(0);
-              });
+              _onCategoryChanged(category);
+              _tabController.animateTo(0);
             },
           ),
         );
@@ -322,16 +382,19 @@ class _CommunityScreenState extends State<CommunityScreen>
               children: [
                 CircleAvatar(
                   radius: 20,
-                  backgroundColor: Theme.of(
-                    context,
-                  ).colorScheme.primary.withOpacity(0.1),
-                  child: Text(
-                    post.avatar,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                  backgroundImage: post.userPhotoUrl != null 
+                      ? NetworkImage(post.userPhotoUrl!)
+                      : null,
+                  backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                  child: post.userPhotoUrl == null
+                      ? Text(
+                          post.username.isNotEmpty ? post.username[0].toUpperCase() : 'U',
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        )
+                      : null,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -346,7 +409,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                         ),
                       ),
                       Text(
-                        _formatTime(post.timestamp),
+                        _formatTime(post.createdAt),
                         style: TextStyle(color: Colors.grey[600], fontSize: 12),
                       ),
                     ],
@@ -362,7 +425,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    post.category,
+                    PostCategoryExtension.fromString(post.category).displayName,
                     style: TextStyle(
                       color: _getCategoryColor(post.category),
                       fontSize: 11,
@@ -387,55 +450,78 @@ class _CommunityScreenState extends State<CommunityScreen>
                 color: Colors.grey[700],
                 height: 1.4,
               ),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
             ),
+            
+            // Images
+            if (post.imageUrls.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              PostImagesWidget(
+                imageUrls: post.imageUrls,
+                maxHeight: 200,
+              ),
+            ],
+            
             const SizedBox(height: 12),
 
             // Actions
             Row(
               children: [
                 InkWell(
-                  onTap: () {
-                    setState(() {
-                      post.isLiked = !post.isLiked;
-                      if (post.isLiked) {
-                        post.likes++;
-                      } else {
-                        post.likes--;
-                      }
-                    });
-                  },
-                  child: Row(
-                    children: [
-                      Icon(
-                        post.isLiked ? Icons.favorite : Icons.favorite_border,
-                        size: 18,
-                        color: post.isLiked ? Colors.red : Colors.grey[600],
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${post.likes}',
-                        style: TextStyle(color: Colors.grey[600], fontSize: 13),
-                      ),
-                    ],
+                  onTap: () => _togglePostLike(post),
+                  borderRadius: BorderRadius.circular(20),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    child: Row(
+                      children: [
+                        FutureBuilder<bool>(
+                          future: _communityService.isPostLikedByCurrentUser(post.id),
+                          builder: (context, snapshot) {
+                            final isLiked = snapshot.data ?? false;
+                            return Icon(
+                              isLiked ? Icons.favorite : Icons.favorite_border,
+                              size: 18,
+                              color: isLiked ? Colors.red : Colors.grey[600],
+                            );
+                          },
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${post.likesCount}',
+                          style: TextStyle(color: Colors.grey[600], fontSize: 13),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(width: 24),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.comment_outlined,
-                      size: 18,
-                      color: Colors.grey[600],
+                InkWell(
+                  onTap: () => _navigateToPostDetail(post),
+                  borderRadius: BorderRadius.circular(20),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.comment_outlined,
+                          size: 18,
+                          color: Colors.grey[600],
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${post.commentsCount}',
+                          style: TextStyle(color: Colors.grey[600], fontSize: 13),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '${post.comments}',
-                      style: TextStyle(color: Colors.grey[600], fontSize: 13),
-                    ),
-                  ],
+                  ),
                 ),
                 const Spacer(),
-                Icon(Icons.share_outlined, size: 18, color: Colors.grey[600]),
+                InkWell(
+                  onTap: () => _navigateToPostDetail(post),
+                  child: Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey[600]),
+                ),
               ],
             ),
           ],
@@ -446,15 +532,15 @@ class _CommunityScreenState extends State<CommunityScreen>
 
   Color _getCategoryColor(String category) {
     switch (category) {
-      case 'Adoption':
+      case 'adoption':
         return Colors.purple;
-      case 'Food Recommendations':
+      case 'food_recommendations':
         return Colors.green;
-      case 'Lost Animal':
+      case 'lost_animal':
         return Colors.red;
-      case 'Health & Wellness':
+      case 'health_wellness':
         return Colors.blue;
-      case 'Training Tips':
+      case 'training_tips':
         return Colors.orange;
       default:
         return Colors.grey;
@@ -475,122 +561,4 @@ class _CommunityScreenState extends State<CommunityScreen>
       return '${difference.inDays}d ago';
     }
   }
-
-  void _showCreatePostDialog() {
-    final titleController = TextEditingController();
-    final contentController = TextEditingController();
-    String selectedCategory = 'Other';
-
-    showDialog(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Create New Post'),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextField(
-                  controller: titleController,
-                  decoration: const InputDecoration(
-                    labelText: 'Title',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                DropdownButtonFormField<String>(
-                  value: selectedCategory,
-                  decoration: const InputDecoration(
-                    labelText: 'Category',
-                    border: OutlineInputBorder(),
-                  ),
-                  items: _categories.skip(1).map((category) {
-                    return DropdownMenuItem(
-                      value: category,
-                      child: Text(category),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    setDialogState(() {
-                      selectedCategory = value!;
-                    });
-                  },
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: contentController,
-                  decoration: const InputDecoration(
-                    labelText: 'Content',
-                    border: OutlineInputBorder(),
-                  ),
-                  maxLines: 4,
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                if (titleController.text.trim().isNotEmpty &&
-                    contentController.text.trim().isNotEmpty) {
-                  // Add the new post
-                  setState(() {
-                    _posts.insert(
-                      0,
-                      CommunityPost(
-                        id: DateTime.now().millisecondsSinceEpoch.toString(),
-                        username: 'You',
-                        avatar: 'You',
-                        category: selectedCategory,
-                        title: titleController.text.trim(),
-                        content: contentController.text.trim(),
-                        timestamp: DateTime.now(),
-                        likes: 0,
-                        comments: 0,
-                        isLiked: false,
-                      ),
-                    );
-                  });
-                  Navigator.pop(context);
-                }
-              },
-              child: const Text('Post'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class CommunityPost {
-  final String id;
-  final String username;
-  final String avatar;
-  final String category;
-  final String title;
-  final String content;
-  final DateTime timestamp;
-  int likes;
-  final int comments;
-  bool isLiked;
-
-  CommunityPost({
-    required this.id,
-    required this.username,
-    required this.avatar,
-    required this.category,
-    required this.title,
-    required this.content,
-    required this.timestamp,
-    required this.likes,
-    required this.comments,
-    required this.isLiked,
-  });
 }

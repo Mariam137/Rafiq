@@ -3,6 +3,7 @@ import 'package:mh/services/ai_assistant_service.dart';
 import 'package:mh/widgets/pet_health_consultation_dialog.dart';
 import 'package:mh/screens/chat_sessions_screen.dart';
 import 'package:mh/models/chat_models.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 
 class AIAssistantScreen extends StatefulWidget {
   const AIAssistantScreen({super.key});
@@ -17,7 +18,7 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
   final AIAssistantService _aiService = AIAssistantService();
   bool _isTyping = false;
   ChatSession? _currentSession;
-  
+
   @override
   void initState() {
     super.initState();
@@ -26,7 +27,7 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
 
   Future<void> _initializeSession() async {
     await _aiService.initialize();
-    
+
     // If no current session, create a new one
     if (_aiService.currentSession == null) {
       await _createNewSession();
@@ -43,7 +44,7 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
       setState(() {
         _currentSession = session;
       });
-      
+
       // Show success alert with additional options
       if (mounted) {
         _showNewChatCreatedAlert(session);
@@ -60,7 +61,7 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
   void _showNewChatCreatedAlert(ChatSession session) {
     // Show a brief celebration overlay
     _showCelebrationOverlay();
-    
+
     // Show snackbar with customization option
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -79,9 +80,7 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
         backgroundColor: Colors.green,
         duration: const Duration(seconds: 4),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         action: SnackBarAction(
           label: 'CUSTOMIZE',
           textColor: Colors.white,
@@ -96,14 +95,12 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
   void _showCelebrationOverlay() {
     final overlay = Overlay.of(context);
     late OverlayEntry overlayEntry;
-    
+
     overlayEntry = OverlayEntry(
       builder: (context) => Positioned.fill(
         child: IgnorePointer(
           child: Container(
-            decoration: BoxDecoration(
-              color: Colors.green.withOpacity(0.1),
-            ),
+            decoration: BoxDecoration(color: Colors.green.withOpacity(0.1)),
             child: Center(
               child: TweenAnimationBuilder(
                 duration: const Duration(milliseconds: 800),
@@ -138,7 +135,7 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
         ),
       ),
     );
-    
+
     overlay.insert(overlayEntry);
   }
 
@@ -179,7 +176,9 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
               Navigator.pop(context);
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const ChatSessionsScreen()),
+                MaterialPageRoute(
+                  builder: (context) => const ChatSessionsScreen(),
+                ),
               );
             },
             child: const Text('Customize'),
@@ -190,7 +189,8 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
   }
 
   void _sendMessage() async {
-    if (_messageController.text.trim().isEmpty || _currentSession == null) return;
+    if (_messageController.text.trim().isEmpty || _currentSession == null)
+      return;
 
     final userMessage = _messageController.text.trim();
     _messageController.clear();
@@ -203,7 +203,7 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
 
     try {
       await _aiService.sendMessage(userMessage);
-      
+
       // Refresh current session
       setState(() {
         _currentSession = _aiService.currentSession;
@@ -213,11 +213,11 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
       setState(() {
         _isTyping = false;
       });
-      
+
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: ${e.toString()}')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error: ${e.toString()}')));
       }
     }
 
@@ -270,7 +270,9 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
             onPressed: () async {
               await Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const ChatSessionsScreen()),
+                MaterialPageRoute(
+                  builder: (context) => const ChatSessionsScreen(),
+                ),
               );
               // Refresh current session after returning
               setState(() {
@@ -326,7 +328,8 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
                 Expanded(
                   child: ListView(
                     scrollDirection: Axis.horizontal,
-                    children: _aiService.getQuickSuggestions()
+                    children: _aiService
+                        .getQuickSuggestions()
                         .take(4)
                         .map((suggestion) => _buildSuggestionChip(suggestion))
                         .toList(),
@@ -339,17 +342,21 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
 
           // Chat messages
           Expanded(
-            child: _currentSession == null 
+            child: _currentSession == null
                 ? const Center(child: CircularProgressIndicator())
                 : ListView.builder(
                     controller: _scrollController,
                     padding: const EdgeInsets.all(16),
-                    itemCount: _currentSession!.messages.length + (_isTyping ? 1 : 0),
+                    itemCount:
+                        _currentSession!.messages.length + (_isTyping ? 1 : 0),
                     itemBuilder: (context, index) {
-                      if (index == _currentSession!.messages.length && _isTyping) {
+                      if (index == _currentSession!.messages.length &&
+                          _isTyping) {
                         return _buildTypingIndicator();
                       }
-                      return _buildMessageBubble(_currentSession!.messages[index]);
+                      return _buildMessageBubble(
+                        _currentSession!.messages[index],
+                      );
                     },
                   ),
           ),
@@ -378,7 +385,10 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
                     icon: const Icon(Icons.emergency, color: Colors.white),
                     label: const Text(
                       'Pet Emergency Guide',
-                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.red,
@@ -418,16 +428,18 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
                     FloatingActionButton(
                       onPressed: _isTyping ? null : _sendMessage,
                       mini: true,
-                      backgroundColor: _isTyping 
-                          ? Colors.grey 
+                      backgroundColor: _isTyping
+                          ? Colors.grey
                           : Theme.of(context).colorScheme.primary,
-                      child: _isTyping 
+                      child: _isTyping
                           ? const SizedBox(
                               width: 16,
                               height: 16,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  Colors.white,
+                                ),
                               ),
                             )
                           : const Icon(Icons.send, color: Colors.white),
@@ -554,13 +566,23 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
                       ),
                     ],
                   ),
-                  child: Text(
-                    message.text,
-                    style: TextStyle(
-                      color: message.isUser ? Colors.white : Colors.black87,
-                      fontSize: 14,
-                    ),
-                  ),
+                  child: message.isUser
+                      ? Text(
+                          message.text,
+                          style: TextStyle(
+                            color: message.isUser ? Colors.white : Colors.black87,
+                            fontSize: 14,
+                          ),
+                        )
+                      : MarkdownBody(
+                          data: message.text,
+                          styleSheet: MarkdownStyleSheet(
+                            p: TextStyle(fontSize: 14, color: Colors.black87),
+                            listBullet: TextStyle(color: Colors.grey[700]),
+                            h1: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                            h2: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                          ),
+                        ),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -608,53 +630,86 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.emergency, color: Colors.red),
-            SizedBox(width: 8),
-            Text('Pet Emergency Warning Signs'),
-          ],
+        // Use a ListTile for a robust title layout (icon + text)
+        title: ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.emergency, color: Colors.red),
+          title: Text(
+            'Pet Emergency Warning Signs',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
         ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'If your pet shows any of these signs, seek immediate veterinary attention:',
-              style: TextStyle(fontWeight: FontWeight.w500),
-            ),
-            const SizedBox(height: 12),
-            ..._aiService.getEmergencyWarningSigns().map(
-              (sign) => Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(Icons.warning, color: Colors.red, size: 16),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text(sign, style: const TextStyle(fontSize: 14))),
-                  ],
+        // Constrain dialog content to a fixed height with its own scroll
+        content: SizedBox(
+          height: MediaQuery.of(context).size.height * 0.6,
+          width: MediaQuery.of(context).size.width * 0.9,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'If your pet shows any of these signs, seek immediate veterinary attention:',
+                  style: TextStyle(fontWeight: FontWeight.w500),
                 ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.blue.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.blue.withOpacity(0.3)),
-              ),
-              child: const Text(
-                'Remember: When in doubt, contact your veterinarian or emergency animal hospital immediately. It\'s always better to err on the side of caution when it comes to your pet\'s health.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.blue,
-                  fontWeight: FontWeight.w500,
+                const SizedBox(height: 12),
+                ..._aiService.getEmergencyWarningSigns().map(
+                  (sign) => Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.warning, color: Colors.red, size: 16),
+                        const SizedBox(width: 8),
+                        // Use Expanded to allow wrapping across available width
+                        Expanded(
+                          child: Text(sign, style: const TextStyle(fontSize: 14)),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.blue.withOpacity(0.3)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: const [
+                          Icon(Icons.info_outline, color: Colors.blue, size: 18),
+                          SizedBox(width: 8),
+                          Text(
+                            'Remember',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.blue,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'When in doubt, contact your veterinarian or emergency animal hospital immediately. It\'s always better to err on the side of caution when it comes to your pet\'s health.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.blue,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
         actions: [
           TextButton(
@@ -668,7 +723,10 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
               _sendMessage();
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Ask AI for Emergency Help', style: TextStyle(color: Colors.white)),
+            child: const Text(
+              'Ask AI for Emergency Help',
+              style: TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),
@@ -695,18 +753,21 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
               style: TextStyle(fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 12),
-            ..._aiService.getQuickSuggestions().take(6).map(
-              (suggestion) => Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('• ', style: TextStyle(color: Colors.blue)),
-                    Expanded(child: Text(suggestion)),
-                  ],
+            ..._aiService
+                .getQuickSuggestions()
+                .take(6)
+                .map(
+                  (suggestion) => Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('• ', style: TextStyle(color: Colors.blue)),
+                        Expanded(child: Text(suggestion)),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(12),

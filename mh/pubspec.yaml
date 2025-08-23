@@ -38,6 +38,8 @@ dependencies:
   # Firebase dependencies
   firebase_core: ^3.15.2
   firebase_auth: ^5.1.4
+  cloud_firestore: ^5.4.5
+  firebase_storage: ^12.3.5
   google_generative_ai: ^0.4.6
   google_sign_in: ^6.2.1
   sign_in_with_apple: ^6.1.1
@@ -49,6 +51,13 @@ dependencies:
   google_mlkit_text_recognition: ^0.11.0
   permission_handler: ^11.3.0
   http: ^1.2.0
+
+  # Cloudinary for image storage
+  cloudinary_public: ^0.21.0
+  
+  # Environment variables
+  flutter_dotenv: ^5.1.0
+  path_provider: ^2.1.1
 
 dev_dependencies:
   flutter_test:
@@ -72,9 +81,8 @@ flutter:
   uses-material-design: true
 
   # To add assets to your application, add an assets section, like this:
-  # assets:
-  #   - images/a_dot_burr.jpeg
-  #   - images/a_dot_ham.jpeg
+  assets:
+    - .env
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

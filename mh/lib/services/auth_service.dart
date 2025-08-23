@@ -218,6 +218,15 @@ class AuthService {
 
   // Sign out
   Future<void> signOut() async {
+    try {
+      // Reset onboarding so the onboarding flow can run again after sign out
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('completed_onboarding', false);
+      print('AuthService - reset completed_onboarding to false on signOut');
+    } catch (e) {
+      print('AuthService - failed to reset onboarding flag on signOut: $e');
+    }
+
     await _googleSignIn.signOut();
     await _auth.signOut();
   }

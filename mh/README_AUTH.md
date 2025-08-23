@@ -1,4 +1,4 @@
-# Pet Care App - Authentication Implementation
+# Rafiq - Authentication Implementation
 
 This Flutter app includes a complete authentication system using Firebase Auth with the following features:
 

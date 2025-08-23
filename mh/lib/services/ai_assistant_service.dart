@@ -11,21 +11,19 @@ class AIAssistantService {
 
   // API Key - In a real app, this should be stored securely
   static const String _geminiApiKey = 'AIzaSyAvjcuqD9cyaolf1wBOhB2czpBrfD9KKRA';
-  
+
   late final gemini.GenerativeModel _model;
   final Map<String, gemini.ChatSession> _activeGeminiSessions = {};
   final Map<String, ChatSession> _activeChatSessions = {};
   final ChatStorageService _storageService = ChatStorageService();
-  
+
   String? _currentSessionId;
 
   void _initializeModel() {
     _model = gemini.GenerativeModel(
       model: 'gemini-2.5-flash',
       apiKey: _geminiApiKey,
-      generationConfig: gemini.GenerationConfig(
-        temperature: 0.7,
-      ),
+      generationConfig: gemini.GenerationConfig(temperature: 0.7),
       systemInstruction: gemini.Content.system(_getSystemPrompt()),
     );
   }
@@ -76,7 +74,7 @@ Remember: You're a knowledgeable companion in pet care, but always defer to prof
   }) async {
     final sessionId = DateTime.now().millisecondsSinceEpoch.toString();
     final now = DateTime.now();
-    
+
     final session = ChatSession(
       id: sessionId,
       title: title ?? 'New Pet Chat ${now.day}/${now.month}',
@@ -85,7 +83,8 @@ Remember: You're a knowledgeable companion in pet care, but always defer to prof
       messages: [
         ChatMessage(
           id: '${sessionId}_welcome',
-          text: "Hello! I'm your AI pet care assistant powered by Gemini 2.5 Flash. I'm here to help you with all aspects of pet health, nutrition, behavior, training, and general care. ${petName != null ? 'How can I help you take care of $petName today?' : 'How can I help you take care of your furry, feathered, or scaled friend today?'}",
+          text:
+              "Hello! I'm your AI pet care assistant powered by Gemini 2.5 Flash. I'm here to help you with all aspects of pet health, nutrition, behavior, training, and general care. ${petName != null ? 'How can I help you take care of $petName today?' : 'How can I help you take care of your furry, feathered, or scaled friend today?'}",
           isUser: false,
           timestamp: now,
         ),
@@ -120,27 +119,27 @@ Remember: You're a knowledgeable companion in pet care, but always defer to prof
 
     // Load session from storage
     final sessions = await loadChatSessions();
-    final session = sessions.where((s) => s.id == sessionId).isNotEmpty 
-        ? sessions.where((s) => s.id == sessionId).first 
+    final session = sessions.where((s) => s.id == sessionId).isNotEmpty
+        ? sessions.where((s) => s.id == sessionId).first
         : null;
-    
+
     if (session != null) {
       _activeChatSessions[sessionId] = session;
-      
+
       // Recreate Gemini session with history
       final geminiSession = _model.startChat();
-      
+
       // Add previous messages to recreate context (excluding the welcome message)
       for (final message in session.messages.skip(1)) {
         if (message.isUser) {
           await geminiSession.sendMessage(gemini.Content.text(message.text));
         }
       }
-      
+
       _activeGeminiSessions[sessionId] = geminiSession;
       _currentSessionId = sessionId;
       await _storageService.saveCurrentSessionId(sessionId);
-      
+
       return session;
     }
 
@@ -150,9 +149,11 @@ Remember: You're a knowledgeable companion in pet care, but always defer to prof
   /// Send a message to the current active session
   Future<String> sendMessage(String message, {String? sessionId}) async {
     final targetSessionId = sessionId ?? _currentSessionId;
-    
+
     if (targetSessionId == null) {
-      throw Exception('No active chat session. Please create a new session first.');
+      throw Exception(
+        'No active chat session. Please create a new session first.',
+      );
     }
 
     final session = _activeChatSessions[targetSessionId];
@@ -175,8 +176,12 @@ Remember: You're a knowledgeable companion in pet care, but always defer to prof
         ..add(userMessage);
 
       // Send to Gemini
-      final response = await geminiSession.sendMessage(gemini.Content.text(message));
-      final responseText = response.text ?? 'I apologize, but I couldn\'t generate a response. Please try again.';
+      final response = await geminiSession.sendMessage(
+        gemini.Content.text(message),
+      );
+      final responseText =
+          response.text ??
+          'I apologize, but I couldn\'t generate a response. Please try again.';
 
       // Add AI response to session
       final aiMessage = ChatMessage(
@@ -205,9 +210,8 @@ Remember: You're a knowledgeable companion in pet care, but always defer to prof
   }
 
   /// Get current session
-  ChatSession? get currentSession => _currentSessionId != null 
-      ? _activeChatSessions[_currentSessionId] 
-      : null;
+  ChatSession? get currentSession =>
+      _currentSessionId != null ? _activeChatSessions[_currentSessionId] : null;
 
   /// Get current session ID
   String? get currentSessionId => _currentSessionId;
@@ -216,11 +220,11 @@ Remember: You're a knowledgeable companion in pet care, but always defer to prof
   Future<void> deleteChatSession(String sessionId) async {
     _activeChatSessions.remove(sessionId);
     _activeGeminiSessions.remove(sessionId);
-    
+
     if (_currentSessionId == sessionId) {
       _currentSessionId = null;
     }
-    
+
     await _storageService.deleteChatSession(sessionId);
   }
 
@@ -232,7 +236,7 @@ Remember: You're a knowledgeable companion in pet care, but always defer to prof
         title: newTitle,
         lastUpdated: DateTime.now(),
       );
-      
+
       _activeChatSessions[sessionId] = updatedSession;
       await _storageService.saveChatSession(updatedSession);
     }
@@ -284,7 +288,8 @@ Remember: You're a knowledgeable companion in pet care, but always defer to prof
     required String petAge,
     required String question,
   }) async {
-    final specificPrompt = '''
+    final specificPrompt =
+        '''
 Pet Details:
 - Type: $petType
 - Age: $petAge

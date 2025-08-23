@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:convert';
 import 'package:google_generative_ai/google_generative_ai.dart';
+import 'points_service.dart';
 
 class AIFoodRecognitionService {
   static final AIFoodRecognitionService _instance =
@@ -66,6 +67,14 @@ Always respond with structured JSON data and prioritize cat health and safety.
       final aiResult = await _analyzeWithGoogleAI(imagePath).timeout(
         const Duration(seconds: 90),
       ); // Extended timeout to allow full processing
+
+      // Award points for scanning pet food (only if recognition succeeded)
+      try {
+        await PointsService().addPoints(10); // e.g., 10 points per scan
+        print('Points awarded for food scan');
+      } catch (err) {
+        print('Failed to award points for scan: $err');
+      }
 
       return aiResult;
     } catch (e) {
