@@ -13,7 +13,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 # Read more about Android versioning at https://developer.android.com/studio/publish/versioning
 # In iOS, build-name is used as CFBundleShortVersionString while build-number is used as CFBundleVersion.
 # Read more about iOS versioning at
-# https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
+# https://developer.android.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
 version: 1.0.0+1
@@ -48,16 +48,20 @@ dependencies:
   # Camera and image processing
   camera: ^0.10.5+9
   image_picker: ^1.0.7
-  google_mlkit_text_recognition: ^0.11.0
   permission_handler: ^11.3.0
   http: ^1.2.0
 
   # Cloudinary for image storage
   cloudinary_public: ^0.21.0
-  
+
   # Environment variables
   flutter_dotenv: ^5.1.0
   path_provider: ^2.1.1
+
+  # Added missing dependencies based on code usage
+  flutter_markdown: ^0.6.12 # For rendering Markdown in ai_assistant_screen.dart
+  timezone: ^0.10.1 # For scheduling notifications in notification_services.dart
+  flutter_local_notifications: ^19.0.4 # For local notifications in notification_services.dart
 
 dev_dependencies:
   flutter_test:
@@ -69,6 +73,9 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^5.0.0
+
+  # Added missing dev dependency for generating launcher icons
+  flutter_launcher_icons: ^0.10.0 # For generating launcher icons
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

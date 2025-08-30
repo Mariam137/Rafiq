@@ -69,11 +69,15 @@ Always respond with structured JSON data and prioritize cat health and safety.
       ); // Extended timeout to allow full processing
 
       // Award points for scanning pet food (only if recognition succeeded)
-      try {
-        await PointsService().addPoints(10); // e.g., 10 points per scan
-        print('Points awarded for food scan');
-      } catch (err) {
-        print('Failed to award points for scan: $err');
+      if (aiResult.animalType != 'unknown' && aiResult.safetyScore > 0) {
+        try {
+          await PointsService().addPoints(10); // e.g., 10 points per scan
+          print('Points awarded for successful food scan');
+        } catch (err) {
+          print('Failed to award points for scan: $err');
+        }
+      } else {
+        print('No points awarded - analysis was unsuccessful');
       }
 
       return aiResult;

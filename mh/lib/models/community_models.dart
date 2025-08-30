@@ -273,6 +273,7 @@ enum PostCategory {
   lostAnimal,
   healthWellness,
   trainingTips,
+  greenChoices,
   other,
 }
 
@@ -291,6 +292,8 @@ extension PostCategoryExtension on PostCategory {
         return 'Health & Wellness';
       case PostCategory.trainingTips:
         return 'Training Tips';
+      case PostCategory.greenChoices:
+        return 'Green Choices';
       case PostCategory.other:
         return 'Other';
     }
@@ -310,6 +313,8 @@ extension PostCategoryExtension on PostCategory {
         return 'health_wellness';
       case PostCategory.trainingTips:
         return 'training_tips';
+      case PostCategory.greenChoices:
+        return 'green_choices';
       case PostCategory.other:
         return 'other';
     }
@@ -327,6 +332,8 @@ extension PostCategoryExtension on PostCategory {
         return PostCategory.healthWellness;
       case 'training_tips':
         return PostCategory.trainingTips;
+      case 'green_choices':
+        return PostCategory.greenChoices;
       case 'other':
         return PostCategory.other;
       default:

@@ -117,13 +117,7 @@ class DashboardTab extends StatelessWidget {
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.transparent,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_outlined),
-            onPressed: () {},
-          ),
-          const SizedBox(width: 8),
-        ],
+        
       ),
       body: ListView(
         padding: const EdgeInsets.all(16.0),

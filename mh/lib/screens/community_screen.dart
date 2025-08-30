@@ -15,7 +15,7 @@ class _CommunityScreenState extends State<CommunityScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final _communityService = CommunityService();
-  
+
   PostCategory _selectedCategory = PostCategory.all;
   List<CommunityPost> _posts = [];
   bool _isLoading = true;
@@ -83,9 +83,7 @@ class _CommunityScreenState extends State<CommunityScreen>
   void _navigateToPostDetail(CommunityPost post) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => PostDetailScreen(post: post),
-      ),
+      MaterialPageRoute(builder: (context) => PostDetailScreen(post: post)),
     );
   }
 
@@ -95,9 +93,9 @@ class _CommunityScreenState extends State<CommunityScreen>
       // Refresh the specific post or reload all posts
       _refreshPosts();
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to update like: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Failed to update like: $e')));
     }
   }
 
@@ -118,10 +116,7 @@ class _CommunityScreenState extends State<CommunityScreen>
               // TODO: Implement search functionality
             },
           ),
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _refreshPosts,
-          ),
+          IconButton(icon: const Icon(Icons.refresh), onPressed: _refreshPosts),
         ],
         bottom: TabBar(
           controller: _tabController,
@@ -167,7 +162,9 @@ class _CommunityScreenState extends State<CommunityScreen>
                   selected: isSelected,
                   onSelected: (selected) => _onCategoryChanged(category),
                   backgroundColor: Colors.white,
-                  selectedColor: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+                  selectedColor: Theme.of(
+                    context,
+                  ).colorScheme.primary.withOpacity(0.2),
                   labelStyle: TextStyle(
                     color: isSelected
                         ? Theme.of(context).colorScheme.primary
@@ -183,9 +180,7 @@ class _CommunityScreenState extends State<CommunityScreen>
         ),
 
         // Posts list
-        Expanded(
-          child: _buildPostsList(),
-        ),
+        Expanded(child: _buildPostsList()),
       ],
     );
   }
@@ -200,18 +195,11 @@ class _CommunityScreenState extends State<CommunityScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.error_outline,
-              size: 64,
-              color: Colors.grey[400],
-            ),
+            Icon(Icons.error_outline, size: 64, color: Colors.grey[400]),
             const SizedBox(height: 16),
             Text(
               'Failed to load posts',
-              style: TextStyle(
-                fontSize: 18,
-                color: Colors.grey[600],
-              ),
+              style: TextStyle(fontSize: 18, color: Colors.grey[600]),
             ),
             const SizedBox(height: 8),
             ElevatedButton(
@@ -228,26 +216,16 @@ class _CommunityScreenState extends State<CommunityScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.pets,
-              size: 64,
-              color: Colors.grey[400],
-            ),
+            Icon(Icons.pets, size: 64, color: Colors.grey[400]),
             const SizedBox(height: 16),
             Text(
               'No posts yet',
-              style: TextStyle(
-                fontSize: 18,
-                color: Colors.grey[600],
-              ),
+              style: TextStyle(fontSize: 18, color: Colors.grey[600]),
             ),
             const SizedBox(height: 8),
             Text(
               'Be the first to share something!',
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey[500],
-              ),
+              style: TextStyle(fontSize: 14, color: Colors.grey[500]),
             ),
             const SizedBox(height: 16),
             ElevatedButton.icon(
@@ -300,6 +278,11 @@ class _CommunityScreenState extends State<CommunityScreen>
         'color': Colors.orange,
       },
       {
+        'category': PostCategory.greenChoices,
+        'icon': Icons.eco,
+        'color': Colors.teal,
+      },
+      {
         'category': PostCategory.other,
         'icon': Icons.more_horiz,
         'color': Colors.grey,
@@ -312,8 +295,12 @@ class _CommunityScreenState extends State<CommunityScreen>
       itemBuilder: (context, index) {
         final item = categoryStats[index];
         final category = item['category'] as PostCategory;
-        final postsInCategory = _posts.where((post) => 
-          PostCategoryExtension.fromString(post.category) == category).length;
+        final postsInCategory = _posts
+            .where(
+              (post) =>
+                  PostCategoryExtension.fromString(post.category) == category,
+            )
+            .length;
 
         return Container(
           margin: const EdgeInsets.only(bottom: 12),
@@ -382,13 +369,17 @@ class _CommunityScreenState extends State<CommunityScreen>
               children: [
                 CircleAvatar(
                   radius: 20,
-                  backgroundImage: post.userPhotoUrl != null 
+                  backgroundImage: post.userPhotoUrl != null
                       ? NetworkImage(post.userPhotoUrl!)
                       : null,
-                  backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                  backgroundColor: Theme.of(
+                    context,
+                  ).colorScheme.primary.withOpacity(0.1),
                   child: post.userPhotoUrl == null
                       ? Text(
-                          post.username.isNotEmpty ? post.username[0].toUpperCase() : 'U',
+                          post.username.isNotEmpty
+                              ? post.username[0].toUpperCase()
+                              : 'U',
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.primary,
                             fontWeight: FontWeight.bold,
@@ -453,16 +444,13 @@ class _CommunityScreenState extends State<CommunityScreen>
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
             ),
-            
+
             // Images
             if (post.imageUrls.isNotEmpty) ...[
               const SizedBox(height: 12),
-              PostImagesWidget(
-                imageUrls: post.imageUrls,
-                maxHeight: 200,
-              ),
+              PostImagesWidget(imageUrls: post.imageUrls, maxHeight: 200),
             ],
-            
+
             const SizedBox(height: 12),
 
             // Actions
@@ -472,11 +460,16 @@ class _CommunityScreenState extends State<CommunityScreen>
                   onTap: () => _togglePostLike(post),
                   borderRadius: BorderRadius.circular(20),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     child: Row(
                       children: [
                         FutureBuilder<bool>(
-                          future: _communityService.isPostLikedByCurrentUser(post.id),
+                          future: _communityService.isPostLikedByCurrentUser(
+                            post.id,
+                          ),
                           builder: (context, snapshot) {
                             final isLiked = snapshot.data ?? false;
                             return Icon(
@@ -489,7 +482,10 @@ class _CommunityScreenState extends State<CommunityScreen>
                         const SizedBox(width: 4),
                         Text(
                           '${post.likesCount}',
-                          style: TextStyle(color: Colors.grey[600], fontSize: 13),
+                          style: TextStyle(
+                            color: Colors.grey[600],
+                            fontSize: 13,
+                          ),
                         ),
                       ],
                     ),
@@ -500,7 +496,10 @@ class _CommunityScreenState extends State<CommunityScreen>
                   onTap: () => _navigateToPostDetail(post),
                   borderRadius: BorderRadius.circular(20),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     child: Row(
                       children: [
                         Icon(
@@ -511,7 +510,10 @@ class _CommunityScreenState extends State<CommunityScreen>
                         const SizedBox(width: 4),
                         Text(
                           '${post.commentsCount}',
-                          style: TextStyle(color: Colors.grey[600], fontSize: 13),
+                          style: TextStyle(
+                            color: Colors.grey[600],
+                            fontSize: 13,
+                          ),
                         ),
                       ],
                     ),
@@ -520,7 +522,11 @@ class _CommunityScreenState extends State<CommunityScreen>
                 const Spacer(),
                 InkWell(
                   onTap: () => _navigateToPostDetail(post),
-                  child: Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey[600]),
+                  child: Icon(
+                    Icons.arrow_forward_ios,
+                    size: 16,
+                    color: Colors.grey[600],
+                  ),
                 ),
               ],
             ),
@@ -542,6 +548,8 @@ class _CommunityScreenState extends State<CommunityScreen>
         return Colors.blue;
       case 'training_tips':
         return Colors.orange;
+      case 'green_choices':
+        return Colors.teal;
       default:
         return Colors.grey;
     }
