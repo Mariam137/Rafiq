@@ -18,6 +18,8 @@ class _CommunityScreenState extends State<CommunityScreen>
 
   PostCategory _selectedCategory = PostCategory.all;
   List<CommunityPost> _posts = [];
+  List<CommunityPost> _allPosts =
+      []; // Keep track of all posts for category stats
   bool _isLoading = true;
   bool _hasError = false;
 
@@ -41,11 +43,20 @@ class _CommunityScreenState extends State<CommunityScreen>
     });
 
     try {
+      // Load all posts for category statistics
+      final allPosts = await _communityService.getPosts(
+        category: PostCategory.all,
+        limit: 100, // Get more posts for better category statistics
+      );
+
+      // Load filtered posts for display
       final posts = await _communityService.getPosts(
         category: _selectedCategory,
         limit: 20,
       );
+
       setState(() {
+        _allPosts = allPosts;
         _posts = posts;
         _isLoading = false;
       });
@@ -62,11 +73,40 @@ class _CommunityScreenState extends State<CommunityScreen>
     await _loadPosts();
   }
 
-  void _onCategoryChanged(PostCategory category) {
+  void _onCategoryChanged(PostCategory category) async {
+    print('=== CATEGORY CHANGED ===');
+    print('New category: ${category.displayName}');
+    print('New category value: ${category.value}');
+    print('Is it "all"? ${category == PostCategory.all}');
+
     setState(() {
       _selectedCategory = category;
+      _isLoading = true;
     });
-    _loadPosts();
+
+    try {
+      // Load filtered posts for the selected category
+      print('Calling getPosts with category: $category');
+      final posts = await _communityService.getPosts(
+        category: _selectedCategory,
+        limit: 20,
+      );
+
+      setState(() {
+        _posts = posts;
+        _isLoading = false;
+      });
+
+      print('Category changed to: ${category.displayName} (${category.value})');
+      print('Found ${posts.length} posts for this category');
+      print('=== END CATEGORY CHANGED ===');
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+        _hasError = true;
+      });
+      print('Error loading posts for category ${category.displayName}: $e');
+    }
   }
 
   Future<void> _navigateToCreatePost() async {
@@ -295,7 +335,7 @@ class _CommunityScreenState extends State<CommunityScreen>
       itemBuilder: (context, index) {
         final item = categoryStats[index];
         final category = item['category'] as PostCategory;
-        final postsInCategory = _posts
+        final postsInCategory = _allPosts
             .where(
               (post) =>
                   PostCategoryExtension.fromString(post.category) == category,

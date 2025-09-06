@@ -15,27 +15,30 @@ class CommunityService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
   // Collection references
-  CollectionReference get _postsCollection => _firestore.collection('community_posts');
-  CollectionReference get _commentsCollection => _firestore.collection('post_comments');
-  CollectionReference get _usersCollection => _firestore.collection('community_users');
+  CollectionReference get _postsCollection =>
+      _firestore.collection('community_posts');
+  CollectionReference get _commentsCollection =>
+      _firestore.collection('post_comments');
+  CollectionReference get _usersCollection =>
+      _firestore.collection('community_users');
 
   String? get currentUserId => _auth.currentUser?.uid;
-  
+
   // Helper method to ensure user exists in community collection
   Future<CommunityUser> _ensureUserExists() async {
     final user = _auth.currentUser;
     if (user == null) throw Exception('User not authenticated');
 
     CommunityUser? communityUser = await getCurrentUser();
-    
+
     if (communityUser == null) {
       // Create the user if it doesn't exist
       communityUser = await createOrUpdateUser();
     }
-    
+
     return communityUser;
   }
-  
+
   // User Management
   Future<CommunityUser?> getCurrentUser() async {
     final userId = currentUserId;
@@ -44,7 +47,10 @@ class CommunityService {
     try {
       final doc = await _usersCollection.doc(userId).get();
       if (doc.exists) {
-        return CommunityUser.fromMap(doc.data() as Map<String, dynamic>, doc.id);
+        return CommunityUser.fromMap(
+          doc.data() as Map<String, dynamic>,
+          doc.id,
+        );
       }
       return null;
     } catch (e) {
@@ -63,10 +69,11 @@ class CommunityService {
 
     // Check if user already exists
     final existingUser = await getCurrentUser();
-    
+
     final userData = CommunityUser(
       id: user.uid,
-      username: username ?? existingUser?.username ?? user.displayName ?? 'Pet Lover',
+      username:
+          username ?? existingUser?.username ?? user.displayName ?? 'Pet Lover',
       email: user.email ?? '',
       photoUrl: user.photoURL,
       bio: bio ?? existingUser?.bio,
@@ -79,8 +86,55 @@ class CommunityService {
       followers: existingUser?.followers ?? [],
     );
 
-    await _usersCollection.doc(user.uid).set(userData.toMap(), SetOptions(merge: true));
+    await _usersCollection
+        .doc(user.uid)
+        .set(userData.toMap(), SetOptions(merge: true));
     return userData;
+  }
+
+  // Update user profile photo
+  Future<CommunityUser> updateUserProfilePhoto(File imageFile) async {
+    final user = _auth.currentUser;
+    if (user == null) throw Exception('User not authenticated');
+
+    try {
+      print('Uploading profile photo to Cloudinary...');
+
+      // Upload image to Cloudinary
+      final photoUrl = await CloudinaryService.uploadImage(
+        imageFile,
+        folder: 'profile_photos',
+      );
+
+      if (photoUrl.isEmpty) {
+        throw Exception('Failed to upload profile photo');
+      }
+
+      print('Profile photo uploaded: $photoUrl');
+
+      // Get current user data
+      final currentUser = await getCurrentUser();
+      if (currentUser == null) {
+        throw Exception('User not found in community collection');
+      }
+
+      // Update user document with new photo URL
+      await _usersCollection.doc(user.uid).update({
+        'photoUrl': photoUrl,
+        'lastActive': Timestamp.fromDate(DateTime.now()),
+      });
+
+      // Update Firebase Auth profile
+      await user.updatePhotoURL(photoUrl);
+
+      print('Profile photo updated successfully');
+
+      // Return updated user data
+      return currentUser.copyWith(photoUrl: photoUrl);
+    } catch (e) {
+      print('Error updating profile photo: $e');
+      rethrow;
+    }
   }
 
   // Posts Management
@@ -90,10 +144,27 @@ class CommunityService {
     DocumentSnapshot? startAfter,
   }) async {
     try {
-      Query query = _postsCollection.orderBy('createdAt', descending: true);
+      print('=== GETTING POSTS ===');
+      print('Category: ${category?.displayName ?? 'null'}');
+      print('Category value: ${category?.value ?? 'null'}');
+      print('Is category null? ${category == null}');
+      print('Is category all? ${category == PostCategory.all}');
+      print(
+        'Should apply filter? ${category != null && category != PostCategory.all}',
+      );
+
+      Query query;
 
       if (category != null && category != PostCategory.all) {
-        query = query.where('category', isEqualTo: category.value);
+        print('>>> APPLYING CATEGORY FILTER: ${category.value}');
+        // Use category filter first, then order by createdAt
+        query = _postsCollection
+            .where('category', isEqualTo: category.value)
+            .orderBy('createdAt', descending: true);
+      } else {
+        print('>>> NO FILTER APPLIED - GETTING ALL POSTS');
+        // For "all" posts, just order by createdAt
+        query = _postsCollection.orderBy('createdAt', descending: true);
       }
 
       if (startAfter != null) {
@@ -103,9 +174,17 @@ class CommunityService {
       query = query.limit(limit);
 
       final snapshot = await query.get();
-      return snapshot.docs
-          .map((doc) => CommunityPost.fromMap(doc.data() as Map<String, dynamic>, doc.id))
-          .toList();
+      print('Raw query returned ${snapshot.docs.length} documents');
+
+      final posts = snapshot.docs.map((doc) {
+        final data = doc.data() as Map<String, dynamic>;
+        print('Post: "${data['title']}" - Category: "${data['category']}"');
+        return CommunityPost.fromMap(data, doc.id);
+      }).toList();
+
+      print('Returning ${posts.length} posts');
+      print('=== END GETTING POSTS ===');
+      return posts;
     } catch (e) {
       print('Error getting posts: $e');
       return [];
@@ -116,7 +195,10 @@ class CommunityService {
     try {
       final doc = await _postsCollection.doc(postId).get();
       if (doc.exists) {
-        return CommunityPost.fromMap(doc.data() as Map<String, dynamic>, doc.id);
+        return CommunityPost.fromMap(
+          doc.data() as Map<String, dynamic>,
+          doc.id,
+        );
       }
       return null;
     } catch (e) {
@@ -133,10 +215,10 @@ class CommunityService {
   }) async {
     try {
       print('Creating post...');
-      
+
       // Test storage access first
       await testStorageAccess();
-      
+
       // Ensure community user exists
       final communityUser = await _ensureUserExists();
       print('Community user ensured: ${communityUser.username}');
@@ -173,7 +255,7 @@ class CommunityService {
       print('Post data: ${postData.toMap()}');
       final docRef = await _postsCollection.add(postData.toMap());
       print('Post created with ID: ${docRef.id}');
-      
+
       // Update user posts count
       await _usersCollection.doc(communityUser.id).update({
         'postsCount': FieldValue.increment(1),
@@ -218,7 +300,9 @@ class CommunityService {
     batch.delete(_postsCollection.doc(postId));
 
     // Delete all comments for this post
-    final comments = await _commentsCollection.where('postId', isEqualTo: postId).get();
+    final comments = await _commentsCollection
+        .where('postId', isEqualTo: postId)
+        .get();
     for (final comment in comments.docs) {
       batch.delete(comment.reference);
     }
@@ -237,7 +321,7 @@ class CommunityService {
     if (userId == null) throw Exception('User not authenticated');
 
     final postRef = _postsCollection.doc(postId);
-    
+
     await _firestore.runTransaction((transaction) async {
       final postDoc = await transaction.get(postRef);
       if (!postDoc.exists) throw Exception('Post not found');
@@ -284,7 +368,7 @@ class CommunityService {
 
       List<PostComment> topLevelComments = [];
       List<PostComment> allComments = [];
-      
+
       // Parse all comments first
       for (final doc in snapshot.docs) {
         final commentData = doc.data() as Map<String, dynamic>;
@@ -300,10 +384,10 @@ class CommunityService {
           final replies = allComments
               .where((c) => c.parentCommentId == comment.id)
               .toList();
-          
+
           // Sort replies by creation time
           replies.sort((a, b) => a.createdAt.compareTo(b.createdAt));
-          
+
           topLevelComments.add(comment.copyWith(replies: replies));
         }
       }
@@ -327,7 +411,7 @@ class CommunityService {
   }) async {
     try {
       print('Adding comment...');
-      
+
       // Ensure community user exists
       final communityUser = await _ensureUserExists();
       print('Community user ensured for comment: ${communityUser.username}');
@@ -361,11 +445,11 @@ class CommunityService {
 
       // Update post comments count and user comments count
       final batch = _firestore.batch();
-      
+
       batch.update(_postsCollection.doc(postId), {
         'commentsCount': FieldValue.increment(1),
       });
-      
+
       batch.update(_usersCollection.doc(communityUser.id), {
         'commentsCount': FieldValue.increment(1),
         'lastActive': Timestamp.fromDate(DateTime.now()),
@@ -385,7 +469,7 @@ class CommunityService {
     if (userId == null) throw Exception('User not authenticated');
 
     final commentRef = _commentsCollection.doc(commentId);
-    
+
     await _firestore.runTransaction((transaction) async {
       final commentDoc = await transaction.get(commentRef);
       if (!commentDoc.exists) throw Exception('Comment not found');
@@ -419,7 +503,9 @@ class CommunityService {
       batch.delete(_commentsCollection.doc(commentId));
 
       // Delete all replies to this comment
-      final replies = await _commentsCollection.where('parentCommentId', isEqualTo: commentId).get();
+      final replies = await _commentsCollection
+          .where('parentCommentId', isEqualTo: commentId)
+          .get();
       for (final reply in replies.docs) {
         batch.delete(reply.reference);
       }
@@ -454,44 +540,46 @@ class CommunityService {
     if (userId == null) throw Exception('User not authenticated');
 
     try {
-      print('Starting image upload process for ${images.length} images using Cloudinary');
+      print(
+        'Starting image upload process for ${images.length} images using Cloudinary',
+      );
       print('User ID: $userId');
-      
+
       for (int i = 0; i < images.length; i++) {
         final file = images[i];
         print('Processing image $i: ${file.path}');
-        
+
         // Check if file exists and get info
         final fileExists = await file.exists();
         print('File exists: $fileExists');
-        
+
         if (!fileExists) {
           print('File does not exist, skipping');
           continue;
         }
-        
+
         final fileSize = await file.length();
         print('File size: $fileSize bytes');
-        
+
         if (fileSize == 0) {
           print('File is empty, skipping');
           continue;
         }
       }
-      
+
       // Upload all images to Cloudinary
       List<String> imageUrls = await CloudinaryService.uploadImages(
-        images, 
-        folder: '$folder/$userId'
+        images,
+        folder: '$folder/$userId',
       );
-      
+
       print('Upload process completed. Total URLs: ${imageUrls.length}');
       return imageUrls;
     } catch (e) {
       print('Error uploading images: $e');
       print('Error type: ${e.runtimeType}');
       print('Full error details: ${e.toString()}');
-      
+
       // Return empty list to allow post creation without images
       print('Returning empty list to continue without images');
       return [];
@@ -532,7 +620,7 @@ class CommunityService {
 
     final ImagePicker picker = ImagePicker();
     final XFile? image = await picker.pickImage(source: ImageSource.camera);
-    
+
     if (image != null) {
       return File(image.path);
     }
@@ -550,11 +638,18 @@ class CommunityService {
           .get();
 
       return snapshot.docs
-          .map((doc) => CommunityPost.fromMap(doc.data() as Map<String, dynamic>, doc.id))
-          .where((post) =>
-              post.title.toLowerCase().contains(query.toLowerCase()) ||
-              post.content.toLowerCase().contains(query.toLowerCase()) ||
-              post.username.toLowerCase().contains(query.toLowerCase()))
+          .map(
+            (doc) => CommunityPost.fromMap(
+              doc.data() as Map<String, dynamic>,
+              doc.id,
+            ),
+          )
+          .where(
+            (post) =>
+                post.title.toLowerCase().contains(query.toLowerCase()) ||
+                post.content.toLowerCase().contains(query.toLowerCase()) ||
+                post.username.toLowerCase().contains(query.toLowerCase()),
+          )
           .toList();
     } catch (e) {
       print('Error searching posts: $e');
@@ -565,25 +660,23 @@ class CommunityService {
   Future<List<CommunityPost>> getUserPosts(String userId) async {
     try {
       print('Getting posts for user ID: $userId');
-      
+
       // First try without orderBy to avoid index issues
       final snapshot = await _postsCollection
           .where('userId', isEqualTo: userId)
           .get();
 
       print('Found ${snapshot.docs.length} posts in database for user $userId');
-      
-      final posts = snapshot.docs
-          .map((doc) {
-            final data = doc.data() as Map<String, dynamic>;
-            print('Post data: ${data['title']} by ${data['userId']}');
-            return CommunityPost.fromMap(data, doc.id);
-          })
-          .toList();
-          
+
+      final posts = snapshot.docs.map((doc) {
+        final data = doc.data() as Map<String, dynamic>;
+        print('Post data: ${data['title']} by ${data['userId']}');
+        return CommunityPost.fromMap(data, doc.id);
+      }).toList();
+
       // Sort in memory instead of in Firestore
       posts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-          
+
       print('Successfully parsed ${posts.length} posts');
       return posts;
     } catch (e) {
@@ -608,7 +701,12 @@ class CommunityService {
 
     return query.snapshots().map((snapshot) {
       return snapshot.docs
-          .map((doc) => CommunityPost.fromMap(doc.data() as Map<String, dynamic>, doc.id))
+          .map(
+            (doc) => CommunityPost.fromMap(
+              doc.data() as Map<String, dynamic>,
+              doc.id,
+            ),
+          )
           .toList();
     });
   }
@@ -620,9 +718,14 @@ class CommunityService {
         .orderBy('createdAt', descending: false)
         .snapshots()
         .map((snapshot) {
-      return snapshot.docs
-          .map((doc) => PostComment.fromMap(doc.data() as Map<String, dynamic>, doc.id))
-          .toList();
-    });
+          return snapshot.docs
+              .map(
+                (doc) => PostComment.fromMap(
+                  doc.data() as Map<String, dynamic>,
+                  doc.id,
+                ),
+              )
+              .toList();
+        });
   }
 }

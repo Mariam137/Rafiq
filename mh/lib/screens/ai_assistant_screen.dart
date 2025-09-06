@@ -749,7 +749,7 @@ class _AIAssistantScreenState extends State<AIAssistantScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'This AI assistant is powered by Google\'s Gemini 2.5 Flash and provides comprehensive pet care information including:',
+              'This AI assistant, provides comprehensive pet care information including:',
               style: TextStyle(fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 12),

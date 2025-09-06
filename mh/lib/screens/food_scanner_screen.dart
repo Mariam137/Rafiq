@@ -4,6 +4,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'dart:async';
 import '../services/ai_food_recognition_service.dart';
+import '../services/pet_service.dart';
+// ignore: unused_import
+import '../screens/pet_profiles_screen.dart';
 
 class FoodScannerScreen extends StatefulWidget {
   const FoodScannerScreen({super.key});
@@ -21,6 +24,7 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
   final ImagePicker _imagePicker = ImagePicker();
   final AIFoodRecognitionService _aiService = AIFoodRecognitionService();
   String _analysisProgress = '';
+  List<PetProfile> _userPets = [];
 
   @override
   void initState() {
@@ -129,14 +133,38 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
 
     try {
       setState(() {
-        _analysisProgress = 'Analyzing with Gemini AI... (15-30 seconds)';
+        _analysisProgress = 'Loading your pets...';
+      });
+
+      // Load user's pets to check for allergies
+      final userPets = await PetService.loadPets();
+      setState(() {
+        _userPets = userPets;
+      });
+      print('📋 Loaded ${userPets.length} pets');
+
+      // Display pet info if any pets have allergies
+      if (userPets.isNotEmpty) {
+        final petsWithAllergies = userPets
+            .where((pet) => pet.allergies.isNotEmpty)
+            .toList();
+        if (petsWithAllergies.isNotEmpty) {
+          print('⚠️ Found pets with allergies:');
+          for (final pet in petsWithAllergies) {
+            print('   ${pet.name}: ${pet.allergies.join(", ")}');
+          }
+        }
+      }
+
+      setState(() {
+        _analysisProgress = 'Analyzing with AI... (15-30 seconds)';
       });
 
       print('🤖 Calling AI service...');
 
-      // Use the new Gemini-based service with timeout
+      // Use the AI service with timeout and pet information
       final result = await _aiService
-          .recognizePetFood(imagePath)
+          .recognizePetFood(imagePath, userPets: userPets)
           .timeout(const Duration(seconds: 30)); // Reduced to 30 seconds
 
       print('✅ Analysis completed successfully');
@@ -256,7 +284,7 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    '🤖 Using Gemini AI for accurate analysis',
+                    '🤖 Advanced AI analysis for accurate results',
                     style: TextStyle(fontSize: 12, color: Colors.grey),
                     textAlign: TextAlign.center,
                   ),
@@ -559,6 +587,19 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
 
             const SizedBox(height: 16),
 
+            // Allergy Warnings Section (high priority)
+            if (result.allergyWarnings.isNotEmpty) ...[
+              _buildAllergyWarningsSection(result.allergyWarnings),
+              const SizedBox(height: 16),
+            ],
+
+            // Allergy Safety Confirmation (when no allergies detected)
+            if (result.allergyWarnings.isEmpty &&
+                result.animalType != 'unknown') ...[
+              _buildAllergySafetySection(_userPets),
+              const SizedBox(height: 16),
+            ],
+
             // Warnings Section
             if (result.warnings.isNotEmpty) ...[
               _buildWarningsSection(result.warnings),
@@ -638,6 +679,265 @@ class _FoodScannerScreenState extends State<FoodScannerScreen> {
                     ),
                   )
                   .toList(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAllergyWarningsSection(List<String> allergyWarnings) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.red.shade50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.red.shade300, width: 2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.red.shade100,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(12),
+                topRight: Radius.circular(12),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.error, color: Colors.red.shade700, size: 24),
+                const SizedBox(width: 8),
+                const Text(
+                  '⚠️ ALLERGY ALERT',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                    color: Colors.red,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'This food may contain ingredients that your pets are allergic to:',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: Colors.red.shade800,
+                    fontSize: 16,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ...allergyWarnings.map(
+                  (warning) => Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.red.shade100,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.red.shade300),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.pets, size: 20, color: Colors.red.shade700),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            warning,
+                            style: TextStyle(
+                              color: Colors.red.shade800,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Container(
+                  margin: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.red.shade200,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.warning, color: Colors.red.shade800, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'DO NOT FEED this food to the mentioned pets. Consult your veterinarian if unsure.',
+                          style: TextStyle(
+                            color: Colors.red.shade800,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAllergySafetySection(List<PetProfile> userPets) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.green.shade50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.green.shade300, width: 2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.green.shade100,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(12),
+                topRight: Radius.circular(12),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.check_circle,
+                  color: Colors.green.shade700,
+                  size: 24,
+                ),
+                const SizedBox(width: 8),
+                const Text(
+                  '✅ ALLERGY SAFE',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                    color: Colors.green,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.pets, color: Colors.green.shade700, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'This food is safe (for allergies)',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.green.shade800,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (userPets.isNotEmpty) ...[
+                  Text(
+                    'Safe for your pets:',
+                    style: TextStyle(
+                      color: Colors.green.shade800,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ...userPets.map(
+                    (pet) => Container(
+                      margin: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.green.shade100,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.green.shade200),
+                      ),
+                      child: Row(
+                        children: [
+                          Text(
+                            pet.avatar,
+                            style: const TextStyle(fontSize: 16),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '${pet.name} (${pet.type})',
+                              style: TextStyle(
+                                color: Colors.green.shade800,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          Icon(
+                            Icons.check_circle,
+                            color: Colors.green.shade600,
+                            size: 18,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ] else ...[
+                  Text(
+                    'No pets found in your profile. Add pets to get personalized allergy checking.',
+                    style: TextStyle(
+                      color: Colors.green.shade700,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.green.shade100,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.info_outline,
+                        color: Colors.green.shade700,
+                        size: 16,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Always introduce new foods gradually and monitor your pets for any reactions.',
+                          style: TextStyle(
+                            color: Colors.green.shade700,
+                            fontSize: 12,
+                            fontStyle: FontStyle.italic,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ],

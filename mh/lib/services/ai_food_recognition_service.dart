@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'dart:convert';
 import 'package:google_generative_ai/google_generative_ai.dart';
 import 'points_service.dart';
+// ignore: unused_import
+import '../screens/pet_profiles_screen.dart';
 
 class AIFoodRecognitionService {
   static final AIFoodRecognitionService _instance =
@@ -21,25 +23,27 @@ class AIFoodRecognitionService {
     _visionModel ??= GenerativeModel(
       model: 'gemini-2.5-flash',
       apiKey: 'AIzaSyAvjcuqD9cyaolf1wBOhB2czpBrfD9KKRA',
+      generationConfig: GenerationConfig(temperature: 0.0),
       systemInstruction: Content.text('''
 You are an expert pet food safety analyst and veterinary nutritionist. Your role is to:
 
-1. First determine if the image contains cat food packaging or ingredients
-2. If it's NOT cat food (or no food packaging visible), return "unknown" classification
-3. If it IS cat food, analyze the package and extract accurate ingredient information
-4. Identify potentially harmful ingredients specifically for cats
-5. Provide safety scores based on ingredient quality for cats
-6. Give practical recommendations for cat owners
+1. First determine if the image contains pet food packaging or ingredients
+2. If it's NOT pet food (or no food packaging visible), return "unknown" classification
+3. If it IS pet food, analyze the package and extract accurate ingredient information
+4. Identify potentially harmful ingredients specifically for pets
+5. Provide safety scores based on ingredient quality for pets
+6. Give practical recommendations for pet owners
+7. Always base your analysis on pet-specific health needs, the portions size and completeness of the food as a meal is not relevant. the only relevant factor is if the ingredients are safe and healthy for pets.
 
 When analyzing images:
-- ONLY proceed with full analysis if you can clearly identify CAT FOOD packaging
-- If the image shows dog food, human food, or no food at all, classify as "unknown"
-- For cat food: extract complete ingredients list exactly as shown on the package
-- Flag harmful ingredients for cats like onions, garlic, chocolate, xylitol, grapes
-- Consider protein quality and cat-specific nutritional needs
-- Provide clear, actionable advice for cat owners
+- ONLY proceed with full analysis if you can clearly identify PET FOOD packaging
+- If the image shows human food, or no food at all, classify as "unknown"
+- For pet food: extract complete ingredients list exactly as shown on the package
+- Flag harmful ingredients for pets like onions, garlic, chocolate, xylitol, grapes
+- Consider protein quality and pet-specific nutritional needs
+- Provide clear, actionable advice for pet owners
 
-Always respond with structured JSON data and prioritize cat health and safety.
+Always respond with structured JSON data and prioritize pet health and safety.
 '''),
     );
     return _visionModel!;
@@ -59,14 +63,18 @@ Always respond with structured JSON data and prioritize cat health and safety.
   }
 
   /// Recognizes pet food from image using Firebase AI + Search enhancement
-  Future<PetFoodRecognitionResult> recognizePetFood(String imagePath) async {
+  Future<PetFoodRecognitionResult> recognizePetFood(
+    String imagePath, {
+    List<PetProfile>? userPets,
+  }) async {
     try {
       print('🔄 Starting pet food recognition with Google Generative AI...');
 
       // First, analyze with Google Generative AI
-      final aiResult = await _analyzeWithGoogleAI(imagePath).timeout(
-        const Duration(seconds: 90),
-      ); // Extended timeout to allow full processing
+      final aiResult = await _analyzeWithGoogleAI(imagePath, userPets: userPets)
+          .timeout(
+            const Duration(seconds: 90),
+          ); // Extended timeout to allow full processing
 
       // Award points for scanning pet food (only if recognition succeeded)
       if (aiResult.animalType != 'unknown' && aiResult.safetyScore > 0) {
@@ -89,8 +97,9 @@ Always respond with structured JSON data and prioritize cat health and safety.
 
   /// Simplified Google Generative AI analysis with fallback
   Future<PetFoodRecognitionResult> _analyzeWithGoogleAI(
-    String imagePath,
-  ) async {
+    String imagePath, {
+    List<PetProfile>? userPets,
+  }) async {
     try {
       print('🤖 Initializing Google Generative AI model...');
 
@@ -112,11 +121,27 @@ Always respond with structured JSON data and prioritize cat health and safety.
         ); // Simple compression
       }
 
-      // Enhanced prompt to handle cat food detection
-      final prompt = '''
-FIRST: Determine if this image contains CAT FOOD packaging or ingredients.
+      // Enhanced prompt to handle pet food detection with allergy checking
+      String petAllergyInfo = '';
+      if (userPets != null && userPets.isNotEmpty) {
+        petAllergyInfo = '\n\nIMPORTANT - USER\'S PETS AND ALLERGIES:\n';
+        for (final pet in userPets) {
+          petAllergyInfo += '- ${pet.name} (${pet.type}, ${pet.breed}): ';
+          if (pet.allergies.isNotEmpty) {
+            petAllergyInfo += 'ALLERGIC TO: ${pet.allergies.join(", ")}\n';
+          } else {
+            petAllergyInfo += 'No known allergies\n';
+          }
+        }
+        petAllergyInfo +=
+            '\nPlease check if any ingredients match these allergies and provide URGENT warnings if found!';
+      }
 
-If this is NOT cat food (dog food, human food, or no food visible), respond with:
+      final prompt =
+          '''
+FIRST: Determine if this image contains PET FOOD packaging or ingredients.$petAllergyInfo
+
+If this is NOT pet food (human food, or no food visible), respond with:
 {
   "productName": "Unknown",
   "brandName": "Unknown", 
@@ -124,16 +149,17 @@ If this is NOT cat food (dog food, human food, or no food visible), respond with
   "ingredients": [],
   "nutritionalInfo": {},
   "safetyScore": 0,
-  "warnings": ["This does not appear to be cat food"],
+  "warnings": ["This does not appear to be pet food"],
   "benefits": [],
-  "recommendation": "Unable to analyze - not cat food or no food packaging detected"
+  "recommendation": "Unable to analyze - not pet food or no food packaging detected",
+  "allergyWarnings": []
 }
 
-If this IS cat food, analyze the package and respond with detailed JSON:
+If this IS pet food, analyze the package and respond with detailed JSON:
 {
   "productName": "exact product name from package",
   "brandName": "brand name found on package", 
-  "animalType": "cat",
+  "animalType": "cat/dog/etc",
   "ingredients": ["list", "of", "actual", "ingredients", "from", "the", "package"],
   "nutritionalInfo": {
     "protein": "X%",
@@ -142,13 +168,16 @@ If this IS cat food, analyze the package and respond with detailed JSON:
     "moisture": "X%",
     "calories": "X kcal/cup"
   },
-  "safetyScore": x (from 0 to 100, based on cat-specific nutritional needs),
-  "warnings": ["cat-specific warnings only"],
-  "benefits": ["cat-specific benefits only"], 
-  "recommendation": "recommendation for cat owners based on actual ingredients"
+  "safetyScore": x (from 0 to 100, based on pet-specific nutritional needs),
+  "warnings": ["general pet-specific warnings"],
+  "benefits": ["pet-specific benefits"], 
+  "recommendation": "recommendation for pet owners based on actual ingredients",
+  "allergyWarnings": ["URGENT warnings if any ingredients match user's pet allergies - be very specific about which pet and which allergen"]
 }
 
-CRITICAL: Only analyze as cat food if you can clearly identify it as such. Otherwise, use the "unknown" response.''';
+${userPets != null && userPets.isNotEmpty ? 'CRITICAL: Check ALL ingredients against the pet allergies listed above. If ANY ingredient matches a pet\'s allergy, include a detailed warning in "allergyWarnings".' : ''}
+
+CRITICAL: Only analyze as pet food if you can clearly identify it as such. Otherwise, use the "unknown" response.''';
 
       print('🤖 Sending to Google Generative AI...');
 
@@ -199,6 +228,7 @@ CRITICAL: Only analyze as cat food if you can clearly identify it as such. Other
       double safetyScore = 75.0;
       List<String> warnings = [];
       List<String> benefits = [];
+      List<String> allergyWarnings = [];
       List<String> extractedIngredients = [];
       String recommendation = 'Generally safe for cats';
 
@@ -233,6 +263,9 @@ CRITICAL: Only analyze as cat food if you can clearly identify it as such. Other
           }
           if (data['benefits'] is List) {
             benefits = List<String>.from(data['benefits']);
+          }
+          if (data['allergyWarnings'] is List) {
+            allergyWarnings = List<String>.from(data['allergyWarnings']);
           }
 
           // Extract ingredients with multiple fallback strategies
@@ -366,6 +399,7 @@ CRITICAL: Only analyze as cat food if you can clearly identify it as such. Other
         warnings: warnings.isEmpty
             ? ['Transition gradually when changing foods']
             : warnings,
+        allergyWarnings: allergyWarnings,
         recommendation: recommendation,
         confidence: 0.8,
       );
@@ -388,6 +422,7 @@ CRITICAL: Only analyze as cat food if you can clearly identify it as such. Other
       allergens: [],
       benefits: [],
       warnings: ['This does not appear to be cat food'],
+      allergyWarnings: [],
       recommendation:
           'Unable to analyze - not cat food or no food packaging detected',
       confidence: 0.0,
@@ -407,6 +442,7 @@ class PetFoodRecognitionResult {
   final List<AllergenInfo> allergens;
   final List<String> benefits;
   final List<String> warnings;
+  final List<String> allergyWarnings;
   final String recommendation;
   final double confidence;
 
@@ -421,6 +457,7 @@ class PetFoodRecognitionResult {
     required this.allergens,
     required this.benefits,
     required this.warnings,
+    required this.allergyWarnings,
     required this.recommendation,
     required this.confidence,
   });

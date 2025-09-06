@@ -264,6 +264,36 @@ class CommunityUser {
       followers: List<String>.from(map['followers'] ?? []),
     );
   }
+
+  CommunityUser copyWith({
+    String? id,
+    String? username,
+    String? email,
+    String? photoUrl,
+    String? bio,
+    List<String>? petTypes,
+    DateTime? createdAt,
+    DateTime? lastActive,
+    int? postsCount,
+    int? commentsCount,
+    List<String>? following,
+    List<String>? followers,
+  }) {
+    return CommunityUser(
+      id: id ?? this.id,
+      username: username ?? this.username,
+      email: email ?? this.email,
+      photoUrl: photoUrl ?? this.photoUrl,
+      bio: bio ?? this.bio,
+      petTypes: petTypes ?? this.petTypes,
+      createdAt: createdAt ?? this.createdAt,
+      lastActive: lastActive ?? this.lastActive,
+      postsCount: postsCount ?? this.postsCount,
+      commentsCount: commentsCount ?? this.commentsCount,
+      following: following ?? this.following,
+      followers: followers ?? this.followers,
+    );
+  }
 }
 
 enum PostCategory {

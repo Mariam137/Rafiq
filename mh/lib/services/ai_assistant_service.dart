@@ -84,7 +84,7 @@ Remember: You're a knowledgeable companion in pet care, but always defer to prof
         ChatMessage(
           id: '${sessionId}_welcome',
           text:
-              "Hello! I'm your AI pet care assistant powered by Gemini 2.5 Flash. I'm here to help you with all aspects of pet health, nutrition, behavior, training, and general care. ${petName != null ? 'How can I help you take care of $petName today?' : 'How can I help you take care of your furry, feathered, or scaled friend today?'}",
+              "Hello! I'm your AI pet care assistant. I'm here to help you with all aspects of pet health, nutrition, behavior, training, and general care. ${petName != null ? 'How can I help you take care of $petName today?' : 'How can I help you take care of your furry, feathered, or scaled friend today?'}",
           isUser: false,
           timestamp: now,
         ),
@@ -126,7 +126,7 @@ Remember: You're a knowledgeable companion in pet care, but always defer to prof
     if (session != null) {
       _activeChatSessions[sessionId] = session;
 
-      // Recreate Gemini session with history
+      // Recreate AI session with history
       final geminiSession = _model.startChat();
 
       // Add previous messages to recreate context (excluding the welcome message)

@@ -16,8 +16,8 @@ class ProfileScreen extends StatefulWidget {
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserver {
-
+class _ProfileScreenState extends State<ProfileScreen>
+    with WidgetsBindingObserver {
   bool _notificationsEnabled = true;
 
   @override
@@ -58,8 +58,6 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
   int _userCommentsCount = 0;
   int _userPoints = 0;
   List<UserBadge> _earnedBadges = [];
-
-
 
   @override
   void dispose() {
@@ -111,6 +109,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
       }
     }
   }
+
   Widget _buildPointsSection() {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
@@ -127,7 +126,11 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
               ),
               Text(
                 '$_userPoints',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.amber[800]),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.amber[800],
+                ),
               ),
             ],
           ),
@@ -146,6 +149,7 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
       ),
     );
   }
+
   Widget _buildBadgesSection() {
     if (_earnedBadges.isEmpty) {
       return Padding(
@@ -155,7 +159,10 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
           children: [
             Icon(Icons.emoji_events, color: Colors.grey[400]),
             const SizedBox(width: 8),
-            Text('No badges earned yet', style: TextStyle(color: Colors.grey[600])),
+            Text(
+              'No badges earned yet',
+              style: TextStyle(color: Colors.grey[600]),
+            ),
           ],
         ),
       );
@@ -173,7 +180,9 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
           Wrap(
             spacing: 12,
             runSpacing: 12,
-            children: _earnedBadges.map((badge) => _buildBadgeItem(badge)).toList(),
+            children: _earnedBadges
+                .map((badge) => _buildBadgeItem(badge))
+                .toList(),
           ),
         ],
       ),
@@ -195,7 +204,9 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
               offset: const Offset(0, 2),
             ),
           ],
-          border: Border.all(color: Theme.of(context).colorScheme.primary.withOpacity(0.2)),
+          border: Border.all(
+            color: Theme.of(context).colorScheme.primary.withOpacity(0.2),
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -435,36 +446,46 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
 
   Future<void> _updateProfilePicture(String? imagePath) async {
     try {
-      // TODO: IMPORTANT - For production, implement Firebase Storage:
-      // 1. Upload the image to Firebase Storage
-      // 2. Get the download URL
-      // 3. Update the user's photoURL with the download URL
-      //
-      // Example:
-      // final storageRef = FirebaseStorage.instance.ref().child('profile_pictures/${user!.uid}');
-      // final uploadTask = storageRef.putFile(File(imagePath!));
-      // final snapshot = await uploadTask;
-      // final downloadUrl = await snapshot.ref.getDownloadURL();
-      // await user?.updatePhotoURL(downloadUrl);
+      if (imagePath == null) {
+        // Remove profile picture
+        await user?.updatePhotoURL(null);
+        await user?.reload();
 
-      // For demo purposes, we'll just update with the local path
-      await user?.updatePhotoURL(imagePath);
-      await user?.reload();
-      // Update community user document with new photoUrl
-      await CommunityService().createOrUpdateUser();
+        // Update community user document
+        await _communityService.createOrUpdateUser();
 
-      if (mounted) {
-        setState(() {});
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              imagePath == null
-                  ? 'Profile picture removed'
-                  : 'Profile picture updated!',
+        if (mounted) {
+          setState(() {});
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Profile picture removed'),
+              backgroundColor: Colors.green,
             ),
-            backgroundColor: Colors.green,
-          ),
-        );
+          );
+        }
+      } else {
+        // Upload new profile picture using Cloudinary
+        setState(() {
+          _isUploadingImage = true;
+        });
+
+        final imageFile = File(imagePath);
+
+        // Use the new Cloudinary-based method
+        await _communityService.updateUserProfilePhoto(imageFile);
+
+        // Reload user data
+        await user?.reload();
+
+        if (mounted) {
+          setState(() {});
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Profile picture updated successfully!'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -474,6 +495,12 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
             backgroundColor: Colors.red,
           ),
         );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isUploadingImage = false;
+        });
       }
     }
   }
@@ -820,18 +847,30 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
               children: [
                 // Notification toggle and test
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                   child: Card(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
                       child: Row(
                         children: [
-                          const Icon(Icons.notifications_active, color: Colors.teal),
+                          const Icon(
+                            Icons.notifications_active,
+                            color: Colors.teal,
+                          ),
                           const SizedBox(width: 12),
                           const Expanded(
                             child: Text(
                               'Enable Notifications',
-                              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 16,
+                              ),
                             ),
                           ),
                           Row(
@@ -845,7 +884,9 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                               SizedBox(
                                 height: 32,
                                 child: ElevatedButton.icon(
-                                  onPressed: _isSendingTestNotification ? null : _sendTestNotification,
+                                  onPressed: _isSendingTestNotification
+                                      ? null
+                                      : _sendTestNotification,
                                   icon: const Icon(Icons.send, size: 16),
                                   label: _isSendingTestNotification
                                       ? const SizedBox(
@@ -858,7 +899,10 @@ class _ProfileScreenState extends State<ProfileScreen> with WidgetsBindingObserv
                                         )
                                       : const Text('Test'),
                                   style: ElevatedButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 6,
+                                    ),
                                     minimumSize: const Size(0, 32),
                                   ),
                                 ),
