@@ -10,7 +10,7 @@ class AIAssistantService {
   }
 
   // API Key - In a real app, this should be stored securely
-  static const String _geminiApiKey = 'AIzaSyAvjcuqD9cyaolf1wBOhB2czpBrfD9KKRA';
+  static const String _geminiApiKey = 'YOUR_KEY_HERE';
 
   late final gemini.GenerativeModel _model;
   final Map<String, gemini.ChatSession> _activeGeminiSessions = {};
