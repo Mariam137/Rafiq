@@ -22,7 +22,7 @@ class AIFoodRecognitionService {
   GenerativeModel get visionModel {
     _visionModel ??= GenerativeModel(
       model: 'gemini-2.5-flash',
-      apiKey: 'AIzaSyAvjcuqD9cyaolf1wBOhB2czpBrfD9KKRA',
+      apiKey: 'YOUR_KEY_HERE',
       generationConfig: GenerationConfig(temperature: 0.0),
       systemInstruction: Content.text('''
 You are an expert pet food safety analyst and veterinary nutritionist. Your role is to:
